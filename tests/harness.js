@@ -12,7 +12,7 @@ function engineSource() {
 }
 
 function loadEngine() {
-  return new Function(engineSource() + '\nreturn {Pos,think,perft,START,CFG,evaluate};')();
+  return new Function(engineSource() + '\nreturn {Pos,think,perft,START,CFG,evaluate,analyze,sqName,notateOn,explainMove,classifyLoss,fmtEval,evalFrac,emptyStats,cleanStats,recordGame,searchID,clearTT};')();
 }
 
 module.exports = { read, engineSource, loadEngine, HTML };

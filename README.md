@@ -12,6 +12,10 @@ Tap a piece, then tap where it should go. Dots show legal moves, a red ring show
 
 - Full rules: castling, en passant, promotion (with a picker), check, checkmate, stalemate, draw by repetition, the 50-move rule and insufficient material
 - **Four opponent levels** (see below), changeable at any time; the change applies from the opponent's next move
+- **Hint button**: the engine picks a good move, highlights it on the board and says why in a few words ("develops your knight", "wins the knight", "puts the king in check"). Hints are counted in your stats
+- **Mistake marks and "Undo my mistake"**: each of your moves is compared with the engine's best move. A move that costs about 1.5 pawns or more is marked `?`, 3.5 or more `??`, in the move list. "Undo my mistake" takes the game back to just before your latest marked move so you can try again (plain Undo still takes back one turn). Switch the marks off with "Mark my mistakes"
+- **Evaluation bar** (off by default, Settings panel): who the engine thinks is ahead, as a bar over the board and a number ("White +1.3", "Black +0.4", mates as "White +M3")
+- **Stats screen**: games, won/lost/drawn (overall and per level), win rate, win streak, pieces taken and lost, fastest win, longest game, hints used and moves taken back. Saved on the device; Reset needs two taps
 - **Battle animations** on every capture, with sparks, screen shake and synthesized sound. Switch animations and sound off in the side panel
 - Play White, Black or random; the board turns to face you
 - Undo, move list, captured-pieces display, last-move and check highlighting
@@ -25,12 +29,24 @@ The engine is written from scratch (no libraries): 8x8 array board, legal-move g
 
 | Level | How it plays |
 |---|---|
-| Easy | Looks one move ahead, adds random noise to its choices, and plays a random legal move about 1 time in 5 |
-| Normal | Looks two moves ahead (plus captures) with a little noise |
+| Easy | Looks one move ahead, adds a lot of random noise to its choices, and plays a random legal move about 1 time in 5 |
+| Normal | Looks three moves ahead (plus captures) with noise, and a random move about 1 time in 20 |
 | Hard | Searches 4 moves deep (about 2 seconds at most); picks varied moves for the first few moves of the game |
 | Insane | Searches up to 12 moves deep with a 5 second limit per move, so it gets stronger the faster your phone is |
 
-Insane is a strong club-level opponent, not Stockfish. The limits are in `CFG` inside `battlechess.html`.
+Insane is a strong club-level opponent, not Stockfish. The settings are in `CFG` inside `battlechess.html`. The hint, the evaluation bar and the mistake marks use a separate search that runs in its own worker (about 0.35 s per position for the bar and marks, 1.5 s for a hint) and only while the opponent is not thinking, so they never take time from the opponent.
+
+### How strong are the levels?
+
+`node tests/calibrate.js <levelA> <levelB> [games]` plays the levels against each other (colours alternate, random 4-ply openings, win = 1, draw = 1/2) and prints the score. Measured on a server CPU (Insane gets less depth on a slow phone; its full limit is 5 seconds, the matches below used less so they finished):
+
+| Match | Result |
+|---|---|
+| Normal vs Easy | 78 wins, 2 draws, 0 losses in 80 games (98.8%) |
+| Hard vs Normal | 60 wins in 60 games |
+| Insane vs Hard | 12 wins in 12 games with Insane limited to 2 seconds a move (with 0.8 seconds: 9 wins, 1 draw in 10) |
+
+In rating terms that is roughly 500 to 650 points between each level (a 90% score is about 380 points, 95% about 510), so the four levels are evenly spaced from "a beginner can win" to "a strong club player would have to be careful". These are gaps between the levels, not ratings against humans: nothing here was measured against people. Easy also scores about 7% and Normal about 81% against the reference player (`ref`, a 2-move searcher with a random move 1 time in 10), if you want a fixed yardstick. To try your own setting, pass it in full instead of a name, for example `node tests/calibrate.js n:3:120:0.05 hard 40` (fixed depth, noise, chance of a random move) or `i:4:1000 hard 40` (search depth, milliseconds). `INSANE_MS=800` shortens Insane's time limit so a match finishes sooner.
 
 ## iPhone and other browsers (web version)
 
@@ -83,8 +99,8 @@ A release is never published if the version in `battlechess.html` and `version.j
 node --test tests/battlechess.test.js
 ```
 
-Needs Node 18 or newer, nothing to install. It checks move generation against standard perft counts, castling, en passant and promotion, make/unmake and hashing, checkmate, stalemate, repetition and insufficient material, that every level finds a mate in one and always plays legal moves, that Insane searches deeper than Hard within its time limit, and that the version in the page matches `version.json`. It also runs in GitHub Actions before every build.
+Needs Node 18 or newer, nothing to install. It checks move generation against standard perft counts, castling, en passant and promotion, make/unmake and hashing, checkmate, stalemate, repetition and insufficient material, that every level finds a mate in one and always plays legal moves, that Insane searches deeper than Hard within its time limit, the analysis behind the hint, evaluation bar and mistake marks (mate scores, mistake thresholds, the reason given for a move), the saved statistics (totals, streaks, repairing bad saved data), and that the version in the page matches `version.json`. It also runs in GitHub Actions before every build.
 
 ## Layout of the code
 
-`battlechess.html` holds the page. The chess engine is the `<script id="engine" type="text/plain">` block: the page runs it on the main thread for the rules and, built into a Blob, in a Web Worker for the AI. The tests load that block directly in Node. The rest is the board, the animations and the Android hooks (`window.battlechessBack`, `AndroidBridge`).
+`battlechess.html` holds the page. The chess engine, the analysis helpers (hint reasons, evaluation text, mistake marks) and the statistics code are the `<script id="engine" type="text/plain">` block: the page runs it on the main thread for the rules and, built into a Blob, in two Web Workers (one plays the opponent, one does hints and analysis). The tests load that block directly in Node. The rest is the board, the animations and the Android hooks (`window.battlechessBack`, `AndroidBridge`).

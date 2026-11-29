@@ -170,3 +170,120 @@ test('APP_VERSION in battlechess.html matches version.json', () => {
   assert.equal(info.version, v);
   assert.ok(info.notes && info.notes.length > 0);
 });
+
+/* ---------- analysis: hints, evaluation bar, mistake marks ---------- */
+test('analyze: a mate in one scores as a mate and returns the mating move', () => {
+  const p = new E.Pos('6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1');
+  const r = E.analyze(p, 5, 300);
+  assert.equal(r.move, mv('a1', 'a8'));
+  assert.ok(r.score > 29000, 'score ' + r.score);
+  assert.equal(E.fmtEval(r.score), '+M1');
+});
+test('analyze: checkmated and stalemated positions', () => {
+  const mated = new E.Pos('R5k1/5ppp/8/8/8/8/8/4K3 b - - 0 1');
+  assert.ok(E.analyze(mated, 4, 200).score < -29000);
+  const stale = new E.Pos('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
+  assert.equal(E.analyze(stale, 4, 200).score, 0);
+});
+test('analyze: leaves the position unchanged', () => {
+  const p = new E.Pos(E.START);
+  const before = [Array.from(p.b).join(), p.h1, p.h2, p.side, p.castle, p.hist.length].join('|');
+  E.analyze(p, 4, 300);
+  assert.equal([Array.from(p.b).join(), p.h1, p.h2, p.side, p.castle, p.hist.length].join('|'), before);
+});
+test('analyze: a side a queen up is evaluated clearly better, from the side to move', () => {
+  const white = E.analyze(new E.Pos('4k3/8/8/8/8/8/8/Q3K3 w - - 0 1'), 4, 300).score;
+  const black = E.analyze(new E.Pos('4k3/8/8/8/8/8/8/Q3K3 b - - 0 1'), 4, 300).score;
+  assert.ok(white > 700, 'white ' + white);
+  assert.ok(black < -700, 'black ' + black);
+});
+test('classifyLoss marks mistakes and blunders only', () => {
+  assert.equal(E.classifyLoss(0), '');
+  assert.equal(E.classifyLoss(-300), '');
+  assert.equal(E.classifyLoss(149), '');
+  assert.equal(E.classifyLoss(150), '?');
+  assert.equal(E.classifyLoss(349), '?');
+  assert.equal(E.classifyLoss(350), '??');
+});
+test('evaluation text and bar fraction', () => {
+  assert.equal(E.fmtEval(0), '0.0');
+  assert.equal(E.fmtEval(130), '+1.3');
+  assert.equal(E.fmtEval(-45), '-0.5');
+  assert.equal(E.fmtEval(29997), '+M2');
+  assert.equal(E.fmtEval(-29999), '-M1');
+  assert.equal(E.evalFrac(0), 0.5);
+  assert.ok(E.evalFrac(300) > 0.65 && E.evalFrac(300) < 0.75);
+  assert.equal(E.evalFrac(29990), 1);
+  assert.equal(E.evalFrac(-29990), 0);
+  assert.ok(E.evalFrac(100) > E.evalFrac(50));
+});
+test('explainMove gives a short reason and leaves the position unchanged', () => {
+  const why = (fen, from, to, promo) => {
+    const p = new E.Pos(fen), snap = Array.from(p.b).join() + p.h1;
+    const r = E.explainMove(p, mv(from, to, promo));
+    assert.equal(Array.from(p.b).join() + p.h1, snap);
+    return r;
+  };
+  assert.equal(why('6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1', 'a1', 'a8').why, 'checkmate');
+  assert.equal(why('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'e1', 'g1').san, 'O-O');
+  assert.match(why('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'e1', 'g1').why, /castles kingside/);
+  assert.match(why('4k3/8/8/3n4/8/8/8/3QK3 w - - 0 1', 'd1', 'd5').why, /^wins the knight/);
+  assert.match(why('4k3/8/2p5/3n4/8/8/8/3QK3 w - - 0 1', 'd1', 'd5').why, /^trades your queen for the knight/);
+  assert.match(why('4k3/8/8/8/8/8/8/R3K3 w - - 0 1', 'a1', 'a8').why, /check/);
+  assert.match(why(E.START, 'g1', 'f3').why, /develops your knight/);
+  assert.match(why('4k3/8/8/8/8/8/8/Q3K3 w - - 0 1', 'a1', 'a2').why, /improves your position/);
+  assert.match(why('7k/P7/8/8/8/8/8/K7 w - - 0 1', 'a7', 'a8', 5).why, /promotes the pawn to a queen/);
+  assert.match(why('4k3/8/8/8/3q4/8/8/3RK3 w - - 0 1', 'd1', 'd4').why, /^wins the queen/);
+});
+test('explainMove: a piece under attack that steps away is "out of danger"', () => {
+  const p = new E.Pos('4k3/8/8/1p6/2N5/8/8/4K3 w - - 0 1');   // the b5 pawn does not attack c4; use a real attacker instead
+  const q = new E.Pos('4k3/8/8/3p4/2N5/8/8/4K3 w - - 0 1');    // d5 pawn attacks c4
+  assert.match(E.explainMove(q, mv('c4', 'e3')).why, /out of danger/);
+  assert.ok(p);
+});
+
+/* ---------- statistics ---------- */
+test('recordGame: totals, streaks, fastest win, per level', () => {
+  const st = E.emptyStats();
+  E.recordGame(st, { result: 'win', level: 'hard', plies: 61, taken: 9, lost: 5 });     // 31 moves
+  E.recordGame(st, { result: 'win', level: 'hard', plies: 40, taken: 7, lost: 2 });     // 20 moves
+  E.recordGame(st, { result: 'draw', level: 'normal', plies: 120, taken: 4, lost: 4 });  // 60 moves
+  E.recordGame(st, { result: 'win', level: 'easy', plies: 50, taken: 8, lost: 1 });
+  assert.equal(st.games, 4);
+  assert.deepEqual([st.wins, st.losses, st.draws], [3, 0, 1]);
+  assert.equal(st.streak, 3);          // a draw does not break a streak
+  assert.equal(st.fastestWin, 20);
+  assert.equal(st.longest, 60);
+  assert.equal(st.taken, 28);
+  assert.equal(st.lost, 12);
+  assert.deepEqual(st.levels.hard, { w: 2, l: 0, d: 0 });
+  assert.deepEqual(st.levels.normal, { w: 0, l: 0, d: 1 });
+  E.recordGame(st, { result: 'loss', level: 'insane', plies: 30, taken: 1, lost: 6 });
+  assert.equal(st.streak, 0);
+  assert.equal(st.bestStreak, 3);
+  assert.deepEqual(st.levels.insane, { w: 0, l: 1, d: 0 });
+});
+test('recordGame tolerates an unknown level', () => {
+  const st = E.emptyStats();
+  E.recordGame(st, { result: 'win', level: 'bogus', plies: 20, taken: 3, lost: 0 });
+  assert.equal(st.wins, 1);
+});
+test('cleanStats repairs bad saved data and keeps good data', () => {
+  assert.deepEqual(E.cleanStats(null), E.emptyStats());
+  assert.deepEqual(E.cleanStats('junk'), E.emptyStats());
+  const c = E.cleanStats({ games: 5.7, wins: -3, losses: 'x', levels: { easy: { w: 2, l: 'q', d: 1 }, evil: { w: 9 } }, extra: 1 });
+  assert.equal(c.games, 5);
+  assert.equal(c.wins, 0);
+  assert.equal(c.losses, 0);
+  assert.deepEqual(c.levels.easy, { w: 2, l: 0, d: 1 });
+  assert.equal(c.levels.evil, undefined);
+  assert.equal(c.extra, undefined);
+  const good = E.recordGame(E.emptyStats(), { result: 'win', level: 'normal', plies: 33, taken: 6, lost: 3 });
+  assert.deepEqual(E.cleanStats(JSON.parse(JSON.stringify(good))), good);
+});
+test('the page has the hint, take-back, stats and evaluation controls', () => {
+  const html = read();
+  for (const id of ['btnHint', 'btnFix', 'btnStats', 'evalWrap', 'evalFill', 'chkEval', 'chkAnalyze']) {
+    assert.ok(html.includes('id="' + id + '"'), 'missing #' + id);
+  }
+});

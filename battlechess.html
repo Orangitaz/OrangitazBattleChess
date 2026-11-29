@@ -43,9 +43,9 @@ main{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:fle
 .piece.b{color:#241812;-webkit-text-stroke:calc(var(--cell)*.04) #d8c7a0;text-shadow:0 calc(var(--cell)*.05) calc(var(--cell)*.07) rgba(0,0,0,.55)}
 .spark{position:absolute;border-radius:50%;pointer-events:none}
 .fxt{position:absolute;pointer-events:none;line-height:1;z-index:40}
-#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,3,.66);z-index:60}
+#overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,3,.66);z-index:60}
 #overlay.on{display:flex}
-.card{background:linear-gradient(#3a2616,#24160b);border:2px solid #8a5a2b;border-radius:14px;padding:18px 20px;text-align:center;box-shadow:0 10px 40px #000;max-width:90%}
+.card{background:linear-gradient(#3a2616,#24160b);border:2px solid #8a5a2b;border-radius:14px;padding:18px 20px;text-align:center;box-shadow:0 10px 40px #000;max-width:90%;max-height:92%;overflow:auto}
 .card h2{margin:0 0 12px;font-size:20px;color:#f5d98a}
 .card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .pbtn{width:calc(var(--cell)*1.1);height:calc(var(--cell)*1.1);font-size:calc(var(--cell)*.85);line-height:1;border-radius:10px;border:2px solid #8a5a2b;background:#e6cf9f;cursor:pointer;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans",serif;padding:0}
@@ -59,7 +59,7 @@ aside{width:min(100%,330px);display:flex;flex-direction:column;gap:12px}
 .panel{background:rgba(42,27,16,.8);border:1px solid #5b3a1e;border-radius:12px;padding:12px}
 .panel label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0;font-size:15px}
 select{background:#1d120a;color:#f0e6d2;border:1px solid #6b4524;border-radius:8px;padding:7px 8px;font-size:15px}
-.btns{display:flex;gap:8px;margin-top:10px}.btns .btn{flex:1}
+.btns{display:flex;gap:8px;margin-top:10px}.btns .btn{flex:1;padding:10px 6px}
 #moves{max-height:200px;overflow-y:auto;font-size:14px;font-variant-numeric:tabular-nums}
 .mv{display:grid;grid-template-columns:34px 1fr 1fr;padding:2px 4px}.mv:nth-child(odd){background:rgba(255,255,255,.04)}
 .mv .n{opacity:.55}
@@ -67,6 +67,18 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
 .note{font-size:12px;opacity:.6;line-height:1.4}
 .note a{color:#f5d98a;cursor:pointer;text-decoration:underline}
 #ver{font-size:13px;opacity:.85}
+#status.hint{background:#12304a;border-color:#3a7cb8}
+.sq.hf,.sq.ht{box-shadow:inset 0 0 0 calc(var(--cell,40px)*.07) #4aa3ff}
+.sq.ht{background-image:radial-gradient(circle,rgba(74,163,255,.55) 0%,rgba(74,163,255,0) 70%)}
+#evalWrap{position:relative;width:var(--bs,320px);height:18px;border-radius:9px;overflow:hidden;background:#241812;border:1px solid #5b3a1e;margin:2px 0}
+#evalFill{position:absolute;left:0;top:0;bottom:0;width:50%;background:#fff4d6;transition:width .5s}
+#evalTxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
+.mk{color:#ff7a5c;margin-left:1px}
+.stat{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+.stat td{padding:4px 8px}.stat td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.stat tr:nth-child(odd){background:rgba(255,255,255,.05)}
+.card h3{margin:12px 0 4px}
+.card p.note{margin:10px 0 0}
 @media (max-width:899px){aside{width:min(100%,var(--bs,420px))}}
 </style>
 </head>
@@ -76,6 +88,7 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
  <main>
   <section id="boardWrap">
    <div id="capTop" class="tray"></div>
+   <div id="evalWrap" style="display:none" title="Engine evaluation: the white part is White's share"><div id="evalFill"></div><span id="evalTxt"></span></div>
    <div id="boardBox"><div id="board"></div><div id="pieces"></div><div id="fx"></div><div id="overlay"></div></div>
    <div id="capBottom" class="tray"></div>
   </section>
@@ -89,8 +102,11 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
     <label>Sound <input type="checkbox" id="chkSnd"></label>
     <label id="rowVib" style="display:none">Vibrate on captures <input type="checkbox" id="chkVib"></label>
     <label id="rowAwake" style="display:none">Keep screen on <input type="checkbox" id="chkAwake"></label>
-    <div class="btns"><button class="btn" id="btnNew">New game</button><button class="btn sec" id="btnUndo">Undo</button></div>
-    <p class="note">Opponent level changes take effect on its next move. “Play as” applies to the next new game. Insane can take a few seconds per move.</p>
+    <label>Mark my mistakes <input type="checkbox" id="chkAnalyze"></label>
+    <label>Evaluation bar <input type="checkbox" id="chkEval"></label>
+    <div class="btns"><button class="btn" id="btnHint">💡 Hint</button><button class="btn sec" id="btnFix">Undo my mistake</button></div>
+    <div class="btns"><button class="btn" id="btnNew">New game</button><button class="btn sec" id="btnUndo">Undo</button><button class="btn sec" id="btnStats">Stats</button></div>
+    <p class="note">Opponent level changes take effect on its next move. “Play as” applies to the next new game. Insane can take a few seconds per move. Mistakes are marked ? (lost about 1.5 pawns) or ?? (3.5 or more) by comparing your move with the engine’s best; “Undo my mistake” takes the game back to just before your latest one.</p>
    </div>
    <div class="panel"><h3>Moves</h3><div id="moves"></div></div>
    <div class="panel"><div id="ver" class="note"></div></div>
@@ -453,7 +469,7 @@ function searchID(pos,cfg){
 }
 const CFG={
   easy:{noisy:1,depth:1,noise:140,rand:0.22},
-  normal:{noisy:1,depth:2,noise:35,rand:0},
+  normal:{noisy:1,depth:3,noise:120,rand:0.05},
   hard:{depth:4,time:2200,openDepth:3,openNoise:12},
   insane:{depth:12,time:5000,openDepth:4,openNoise:8}
 };
@@ -466,6 +482,101 @@ function think(pos,level){
   if(pos.hist.length<8&&cfg.openDepth)return noisyRoot(pos,legal,cfg.openDepth,cfg.openNoise);
   return searchID(pos,cfg);
 }
+
+/* ===================== HELPERS SHARED WITH THE PAGE (also unit-tested) ===================== */
+function sqName(s){return 'abcdefgh'[s&7]+(8-(s>>3));}
+function notateOn(P,m){
+  const f=m&63,t=(m>>6)&63,pr=(m>>12)&7,p=Math.abs(P.b[f]);
+  const cap=P.b[t]!==0||(p===1&&(f&7)!==(t&7));
+  if(p===6&&Math.abs(t-f)===2)return t>f?'O-O':'O-O-O';
+  const L=['','','N','B','R','Q','K'][p];let s;
+  if(p===1)s=cap?'abcdefgh'[f&7]+'x'+sqName(t):sqName(t);
+  else s=L+sqName(f)+(cap?'x':'-')+sqName(t);
+  if(pr)s+='='+['','','N','B','R','Q'][pr];
+  return s;
+}
+
+/* ---------- analysis (hints, evaluation bar, mistake marks) ---------- */
+// Score is in centipawns from the point of view of the side to move; mate scores are +-(MATE - plies).
+function analyze(pos,depth,time){
+  const legal=pos.legal();
+  if(!legal.length)return {move:0,score:pos.inCheck()?-MATE:0,depth:0,nodes:0};
+  if(pos.half>=100||pos.insufficient())return {move:legal[0],score:0,depth:0,nodes:0};
+  const r=searchID(pos,{depth:depth,time:time});
+  return {move:r.move,score:r.score,depth:r.depth,nodes:r.nodes};
+}
+// Forget everything the search has learned (used by the calibration script so two engines do not share a table).
+function clearTT(){ttD.fill(-1);}
+// A move that costs you this many centipawns (against the engine's best) is marked ? or ??.
+function classifyLoss(l){return l>=350?'??':(l>=150?'?':'');}
+function fmtEval(cp){
+  if(cp>MATE-100||cp<-MATE+100){const n=Math.max(1,Math.ceil((MATE-Math.abs(cp))/2));return (cp>0?'+':'-')+'M'+n;}
+  const v=Math.abs(cp)<5?0:cp/100;
+  return (v>0?'+':'')+v.toFixed(1);
+}
+function evalFrac(cp){
+  if(cp>MATE-100)return 1;
+  if(cp<-MATE+100)return 0;
+  return 1/(1+Math.exp(-cp/350));
+}
+// One short reason for a move, for the Hint button. P is the position before the move (left unchanged).
+function explainMove(P,m){
+  const f=m&63,t=(m>>6)&63,pr=(m>>12)&7,side=P.side,b=P.b,pc=Math.abs(b[f]);
+  const NAMES=['','pawn','knight','bishop','rook','queen','king'];
+  let cap=Math.abs(b[t]);if(pc===1&&!cap&&(f&7)!==(t&7))cap=1;
+  const san=notateOn(P,m);
+  const wasAttacked=P.isAttacked(f,-side);
+  const rank=side===1?8-(f>>3):(f>>3)+1;           // 1 = your back rank
+  const toRank=side===1?8-(t>>3):(t>>3)+1;
+  P.make(m);
+  const attacked=P.isAttacked(t,P.side);           // P.side is the opponent now
+  const check=P.inCheck(),mate=check&&P.legal().length===0;
+  P.unmake();
+  let why;
+  if(mate)why='checkmate';
+  else if(pc===6&&Math.abs(t-f)===2)why='castles '+(t>f?'kingside':'queenside')+' to protect your king';
+  else if(pr)why='promotes the pawn to a '+NAMES[pr]+(cap?' and takes the '+NAMES[cap]:'');
+  else if(cap){
+    const free=!attacked;
+    if(free||VAL[cap]>VAL[pc])why='wins the '+NAMES[cap]+(free?'':' in a good trade');
+    else why='trades your '+NAMES[pc]+' for the '+NAMES[cap];
+  }
+  else if(check)why='puts the king in check';
+  else if(wasAttacked)why='moves your '+NAMES[pc]+' out of danger';
+  else if((pc===2||pc===3)&&rank===1)why='develops your '+NAMES[pc];
+  else if(pc===1&&(t&7)>=2&&(t&7)<=5&&toRank>=4)why='fights for the centre';
+  else why='improves your position';
+  return {san:san,why:why};
+}
+
+/* ---------- saved statistics ---------- */
+const LEVEL_IDS=['easy','normal','hard','insane'];
+function emptyStats(){
+  const lv={};for(const id of LEVEL_IDS)lv[id]={w:0,l:0,d:0};
+  return {games:0,wins:0,losses:0,draws:0,streak:0,bestStreak:0,taken:0,lost:0,fastestWin:0,longest:0,hints:0,takebacks:0,levels:lv};
+}
+function cleanStats(raw){
+  const st=emptyStats();
+  if(!raw||typeof raw!=='object')return st;
+  const n=v=>(typeof v==='number'&&isFinite(v)&&v>=0)?Math.floor(v):0;
+  for(const k of ['games','wins','losses','draws','streak','bestStreak','taken','lost','fastestWin','longest','hints','takebacks'])st[k]=n(raw[k]);
+  if(raw.levels&&typeof raw.levels==='object')for(const id of LEVEL_IDS){const r=raw.levels[id];if(r&&typeof r==='object')st.levels[id]={w:n(r.w),l:n(r.l),d:n(r.d)};}
+  return st;
+}
+// g: {result:'win'|'loss'|'draw', level, plies, taken, lost}
+function recordGame(st,g){
+  const moves=Math.ceil((g.plies||0)/2),lv=st.levels[g.level];
+  st.games++;
+  if(g.result==='win'){
+    st.wins++;st.streak++;if(st.streak>st.bestStreak)st.bestStreak=st.streak;
+    if(!st.fastestWin||moves<st.fastestWin)st.fastestWin=moves;
+    if(lv)lv.w++;
+  }else if(g.result==='loss'){st.losses++;st.streak=0;if(lv)lv.l++;}
+  else{st.draws++;if(lv)lv.d++;}
+  st.taken+=g.taken||0;st.lost+=g.lost||0;
+  if(moves>st.longest)st.longest=moves;
+  return st;
+}
 </script>
 
 <script id="main">
@@ -473,10 +584,10 @@ function think(pos,level){
 'use strict';
 var $=function(id){return document.getElementById(id);};
 var engineText=$('engine').textContent;
-var E=new Function(engineText+'\nreturn {Pos:Pos,think:think,START:START};')();
+var E=new Function(engineText+'\nreturn {Pos:Pos,think:think,START:START,analyze:analyze,sqName:sqName,notateOn:notateOn,explainMove:explainMove,classifyLoss:classifyLoss,fmtEval:fmtEval,evalFrac:evalFrac,emptyStats:emptyStats,cleanStats:cleanStats,recordGame:recordGame};')();
 
 var GL={1:'\u265F',2:'\u265E',3:'\u265D',4:'\u265C',5:'\u265B',6:'\u265A'},VS='\uFE0E';
-var S={level:'normal',color:'w',anim:true,sound:true,vib:true,awake:true};
+var S={level:'normal',color:'w',anim:true,sound:true,vib:true,awake:true,evalBar:false,analyze:true};
 // The Android app injects AndroidBridge (vibration, keep-screen-on, exit); in a browser it does not exist.
 var bridge=function(){return typeof AndroidBridge!=='undefined'?AndroidBridge:null;};
 function vib(ms){var b=bridge();if(b&&b.vibrate&&S.vib){try{b.vibrate(ms);}catch(e){}}}
@@ -485,13 +596,14 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('battlechess.v1')||'{}'));}c
 function saveS(){try{localStorage.setItem('battlechess.v1',JSON.stringify(S));}catch(e){}}
 
 var boardEl=$('board'),piecesEl=$('pieces'),fxEl=$('fx'),boxEl=$('boardBox'),overlay=$('overlay'),statusEl=$('status');
-var pos,moves=[],san=[],player=1,flipped=false,sqEls=[],pieceEls=[],CELL=40;
+var pos,moves=[],san=[],marks=[],evals=[],player=1,flipped=false,sqEls=[],pieceEls=[],CELL=40;
+var hint=null,thinking=false,hintBusy=false,anQueue=[],anBusy=false,anGen=0,stats=null;
 var selected=-1,lastFrom=-1,lastTo=-1,legalCache=[],busy=false,gameOver=false,token=0;
-var worker=null,pending=null,reqId=0;
+var W={ai:null,an:null},reqId=0;
 
 /* ---------- helpers ---------- */
 var wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
-function sqName(s){return 'abcdefgh'[s&7]+(8-(s>>3));}
+var sqName=E.sqName,notateOn=E.notateOn;
 function xy(sq){var c=sq&7,r=sq>>3;return flipped?{x:(7-c)*CELL,y:(7-r)*CELL}:{x:c*CELL,y:r*CELL};}
 function T(x,y,ex){return {transform:'translate('+x+'px,'+y+'px) '+(ex||'')};}
 function anim(el,frames,dur,easing){
@@ -661,7 +773,7 @@ async function battle(el,vEl,f,t,capSq,ap,vp){
 /* ---------- board building ---------- */
 function layout(){
   var w=window.innerWidth,h=window.innerHeight,wide=w>=900&&w>h;
-  var bs=wide?Math.min(w-400,h-130):Math.min(w-28,h-300);
+  var ex=S.evalBar?24:0,bs=wide?Math.min(w-400,h-130-ex):Math.min(w-28,h-300-ex);
   bs=Math.max(256,Math.min(bs,760));bs-=bs%8;CELL=bs/8;
   var st=document.documentElement.style;st.setProperty('--bs',bs+'px');st.setProperty('--cell',CELL+'px');
   for(var s=0;s<64;s++)if(pieceEls[s])place(pieceEls[s],s);
@@ -698,11 +810,14 @@ function refresh(){
   for(var s=0;s<64;s++){
     var c='sq '+sqEls[s]._b;
     if(s===lastFrom||s===lastTo)c+=' last';
+    if(hint&&s===hint.f)c+=' hf';
+    if(hint&&s===hint.t)c+=' ht';
     if(s===selected)c+=' sel';
     if(tg[s])c+=' tg';if(cp[s])c+=' cp';
     if(s===ks)c+=' ck';
     sqEls[s].className=c;
   }
+  updateButtons();
 }
 function updateTrays(){
   var INIT={1:8,2:2,3:2,4:2,5:1},w={},b={},s,p;
@@ -712,9 +827,13 @@ function updateTrays(){
   $('capBottom').innerHTML=lost(player===1?b:w,theirs);
   $('capTop').innerHTML=lost(player===1?w:b,mine);
 }
+function mvHtml(i){
+  var mk=marks[i];
+  return san[i]+(mk&&mk.m?'<b class="mk" title="Lost about '+(mk.loss/100).toFixed(1)+' pawns">'+mk.m+'</b>':'');
+}
 function updateMoves(){
   var h='';
-  for(var i=0;i<san.length;i+=2)h+='<div class="mv"><span class="n">'+(i/2+1)+'.</span><span>'+san[i]+'</span><span>'+(san[i+1]||'')+'</span></div>';
+  for(var i=0;i<san.length;i+=2)h+='<div class="mv"><span class="n">'+(i/2+1)+'.</span><span>'+mvHtml(i)+'</span><span>'+(i+1<san.length?mvHtml(i+1):'')+'</span></div>';
   var el=$('moves');el.innerHTML=h;el.scrollTop=el.scrollHeight;
 }
 function setStatus(t,cls){statusEl.textContent=t;statusEl.className=cls||'';}
@@ -730,59 +849,81 @@ function evalState(){
 }
 function isEnd(st){return st==='mate'||st==='stalemate'||st==='fifty'||st==='rep'||st==='insuf';}
 function rebuildPos(){pos=new E.Pos(E.START);for(var i=0;i<moves.length;i++)pos.make(moves[i]);}
-function resetWorker(){
-  if(pending&&worker){try{worker.terminate();}catch(e){}worker=makeWorker();}
-  pending=null;
-}
+// Two workers: 'ai' plays the opponent's moves, 'an' does hints and the background analysis, so a hint never
+// waits for the opponent and the opponent's search time is not shared with the analysis.
 function makeWorker(){
   try{
-    var glue='\nonmessage=function(e){var d=e.data;var p=new Pos(d.start);for(var i=0;i<d.moves.length;i++)p.make(d.moves[i]);var r=think(p,d.level);r.id=d.id;postMessage(r);};';
+    var glue='\nonmessage=function(e){var d=e.data;var p=new Pos(d.start);for(var i=0;i<d.moves.length;i++)p.make(d.moves[i]);var r=d.type==="analyze"?analyze(p,d.depth,d.time):think(p,d.level);r.id=d.id;postMessage(r);};';
     var url=URL.createObjectURL(new Blob([engineText+glue],{type:'text/javascript'}));
     var w=new Worker(url);
-    w.onmessage=function(e){if(pending&&e.data.id===pending.id){var r=pending.res;pending=null;r(e.data);}};
-    w.onerror=function(){worker=null;if(pending){var p=pending;pending=null;p.fallback();}};
+    w.jobs={};
+    w.onmessage=function(e){var j=w.jobs[e.data.id];if(j){delete w.jobs[e.data.id];j.res(e.data);}};
+    // the worker cannot run here: do everything on the main thread from now on
+    w.onerror=function(){w.dead=true;var js=w.jobs;w.jobs={};for(var k in js)js[k].fallback();};
     return w;
   }catch(e){return null;}
 }
-function ask(){
-  var id=++reqId,payload={id:id,start:E.START,moves:moves.slice(),level:S.level};
+function localRun(d){
+  var p=new E.Pos(E.START);for(var i=0;i<d.moves.length;i++)p.make(d.moves[i]);
+  return d.type==='analyze'?E.analyze(p,d.depth,d.time):E.think(p,d.level);
+}
+function run(which,payload){
   return new Promise(function(res){
-    var local=function(){setTimeout(function(){var p=new E.Pos(E.START);for(var i=0;i<payload.moves.length;i++)p.make(payload.moves[i]);res(E.think(p,payload.level));},40);};
-    if(worker){pending={id:id,res:res,fallback:local};worker.postMessage(payload);}else local();
+    var id=++reqId;payload.id=id;
+    var local=function(){setTimeout(function(){res(localRun(payload));},40);};
+    var w=W[which];
+    if(w&&!w.dead){w.jobs[id]={res:res,fallback:local};w.postMessage(payload);}else local();
   });
+}
+function cancelWorker(which){
+  var w=W[which];
+  if(w&&Object.keys(w.jobs).length){try{w.terminate();}catch(e){}W[which]=makeWorker();}
+}
+// Called whenever the position history changes under a running search (new game, undo, resume).
+function resetWorker(){
+  cancelWorker('ai');cancelWorker('an');
+  thinking=false;hintBusy=false;hint=null;anGen++;anQueue=[];anBusy=false;
 }
 function newGame(){
   token++;resetWorker();hideOverlay();clearSave();
   player=S.color==='r'?(Math.random()<0.5?1:-1):(S.color==='b'?-1:1);
   flipped=player===-1;
-  moves=[];san=[];lastFrom=lastTo=-1;selected=-1;gameOver=false;busy=false;
+  moves=[];san=[];marks=[];evals=[];hint=null;lastFrom=lastTo=-1;selected=-1;gameOver=false;busy=false;updateButtons();
   pos=new E.Pos(E.START);
   buildBoard();buildPieces();layout();
-  var st=evalState();refresh();updateTrays();updateMoves();
+  var st=evalState();refresh();updateTrays();updateMoves();enqueue(0);renderEval();
   if(player===-1){aiTurn(token);}
   else setStatus('Your move (White)');
+  kick();
 }
-function undo(){
-  if(busy||!moves.length)return;
-  token++;resetWorker();hideOverlay();gameOver=false;selected=-1;
-  moves.pop();san.pop();rebuildPos();
-  if(pos.side!==player&&moves.length){moves.pop();san.pop();rebuildPos();}
+function truncateTo(n){moves.length=n;san.length=n;marks.length=n;if(evals.length>n+1)evals.length=n+1;}
+function resumeAfterTakeback(msg){
   lastFrom=lastTo=-1;
   if(moves.length){var lm=moves[moves.length-1];lastFrom=lm&63;lastTo=(lm>>6)&63;}
-  buildPieces();layout();evalState();refresh();updateTrays();updateMoves();saveGame();
-  if(pos.side!==player){aiTurn(token);}else setStatus('Your move');
+  hint=null;selected=-1;
+  buildPieces();layout();evalState();refresh();updateTrays();updateMoves();saveGame();renderEval();
+  enqueue(moves.length);
+  if(pos.side!==player){aiTurn(token);}else setStatus(msg||'Your move');
+  kick();
+}
+function undo(){
+  if(busy||gameOver||!moves.length)return;
+  token++;resetWorker();hideOverlay();
+  truncateTo(moves.length-1);rebuildPos();
+  if(pos.side!==player&&moves.length){truncateTo(moves.length-1);rebuildPos();}
+  stats.takebacks++;saveStats();
+  resumeAfterTakeback();
+}
+function fixMistake(){
+  if(busy||gameOver)return;
+  var k=lastMistake();if(k<0)return;
+  var mk=marks[k],was=san[k]+mk.m,num=Math.floor(k/2)+1;
+  token++;resetWorker();hideOverlay();
+  truncateTo(k);rebuildPos();
+  stats.takebacks++;saveStats();
+  resumeAfterTakeback('Took back move '+num+' ('+was+', about '+(mk.loss/100).toFixed(1)+' pawns). Try something else.');
 }
 function notate(m){return notateOn(pos,m);}
-function notateOn(P,m){
-  var f=m&63,t=(m>>6)&63,pr=(m>>12)&7,p=Math.abs(P.b[f]);
-  var cap=P.b[t]!==0||(p===1&&(f&7)!==(t&7));
-  if(p===6&&Math.abs(t-f)===2)return t>f?'O-O':'O-O-O';
-  var L=['','','N','B','R','Q','K'][p],s;
-  if(p===1)s=cap?'abcdefgh'[f&7]+'x'+sqName(t):sqName(t);
-  else s=L+sqName(f)+(cap?'x':'-')+sqName(t);
-  if(pr)s+='='+['','','N','B','R','Q'][pr];
-  return s;
-}
 async function doMove(m,tok){
   var f=m&63,t=(m>>6)&63,pr=(m>>12)&7,b=pos.b,p=b[f],ap=Math.abs(p),side=pos.side;
   var cap=b[t],capSq=t;
@@ -801,40 +942,47 @@ async function doMove(m,tok){
   if(tok!==token)return null;
   PE[f]=null;PE[t]=el;
   if(pr){el.textContent=GL[pr]+VS;el.dataset.t=pr;var q=xy(t);fxText({x:q.x+CELL/2,y:q.y+CELL/2},'\uD83D\uDC51',CELL*0.9,600);sparks({x:q.x+CELL/2,y:q.y+CELL/2},12);}
-  pos.make(m);moves.push(m);san.push(txt);lastFrom=f;lastTo=t;selected=-1;
+  pos.make(m);moves.push(m);san.push(txt);marks.push(null);hint=null;lastFrom=f;lastTo=t;selected=-1;
   var st=evalState();
   if(st==='mate')san[san.length-1]+='#';else if(st==='check')san[san.length-1]+='+';
   if(st==='check'||st==='mate')sfx('check');
   refresh();updateTrays();updateMoves();saveGame();
+  enqueue(moves.length);renderEval();
   return st;
 }
 async function play(m){
-  var tok=token;busy=true;selected=-1;refresh();hideOverlay();
+  var tok=token;busy=true;updateButtons();selected=-1;hint=null;refresh();hideOverlay();
   var st=await doMove(m,tok);
   if(tok!==token||st===null)return;
   if(isEnd(st)){endGame(st);return;}
   await aiTurn(tok);
 }
 async function aiTurn(tok){
-  busy=true;setStatus('Opponent is thinking\u2026','think');
-  var t0=Date.now(),r=await ask();
+  busy=true;updateButtons();thinking=true;setStatus('Opponent is thinking…','think');
+  var t0=Date.now(),r=await run('ai',{type:'think',start:E.START,moves:moves.slice(),level:S.level});
   if(tok!==token)return;
   var dt=Date.now()-t0;if(dt<450)await wait(450-dt);
   if(tok!==token||!r||!r.move)return;
+  thinking=false;kick();            // the opponent has decided: the analysis can use the CPU again
   var st=await doMove(r.move,tok);
   if(tok!==token||st===null)return;
   if(isEnd(st)){endGame(st);return;}
-  busy=false;
+  busy=false;updateButtons();kick();
   if(st==='check')setStatus('Check! Your move.','warn');else setStatus('Your move');
 }
 function endGame(st){
-  gameOver=true;busy=false;clearSave();var msg,k;
+  gameOver=true;busy=false;updateButtons();clearSave();var msg,k;
   if(st==='mate'){if(pos.side===player){msg='Checkmate \u2014 you lose \uD83D\uDC80';k='lose';}else{msg='Checkmate \u2014 you win! \uD83C\uDFC6';k='win';}}
   else{k='draw';msg=st==='stalemate'?'Stalemate \u2014 draw':st==='fifty'?'Draw by 50-move rule':st==='rep'?'Draw by repetition':'Draw \u2014 insufficient material';}
-  setStatus(msg);sfx(k);
-  overlay.innerHTML='<div class="card"><h2>'+msg+'</h2><div class="row"><button class="btn" id="ovNew">New game</button><button class="btn sec" id="ovClose">View board</button></div></div>';
+  var res=(st==='mate')?(pos.side===player?'loss':'win'):'draw',own=0,opp=0;
+  for(var q=0;q<64;q++){var pq=pos.b[q];if(pq===0)continue;if((pq>0)===(player>0))own++;else opp++;}
+  E.recordGame(stats,{result:res,level:S.level,plies:moves.length,taken:16-opp,lost:16-own});saveStats();
+  var lvr=stats.levels[S.level],lvName=S.level.charAt(0).toUpperCase()+S.level.slice(1);
+  var rec=lvr?'<p class="note">Your record on '+lvName+': '+lvr.w+' won · '+lvr.l+' lost · '+lvr.d+' drawn</p>':'';
+  setStatus(msg);sfx(k);thinking=false;kick();
+  overlay.innerHTML='<div class="card"><h2>'+msg+'</h2><div class="row"><button class="btn" id="ovNew">New game</button><button class="btn sec" id="ovClose">View board</button><button class="btn sec" id="ovStats">Stats</button></div>'+rec+'</div>';
   overlay.classList.add('on');
-  $('ovNew').onclick=newGame;$('ovClose').onclick=hideOverlay;
+  $('ovNew').onclick=newGame;$('ovClose').onclick=hideOverlay;$('ovStats').onclick=function(){hideOverlay();showStats();};
 }
 function hideOverlay(){leaveOpen=false;overlay.classList.remove('on');overlay.innerHTML='';}
 function showPromo(cands){
@@ -860,6 +1008,96 @@ function onSquare(sq){
   refresh();
 }
 
+/* ---------- analysis: evaluation bar, mistake marks, hints ---------- */
+// evals[n] is the engine's score (centipawns, White's point of view) for the position after n plies.
+// Positions are analysed one at a time in the background, but never while the opponent is thinking.
+function analysisOn(){return S.analyze||S.evalBar;}
+function enqueue(n){
+  if(!analysisOn()||evals[n]!==undefined||anQueue.indexOf(n)>=0)return;
+  anQueue.push(n);
+}
+function kick(){if(anBusy||thinking||!anQueue.length||!analysisOn())return;pump();}
+async function pump(){
+  var gen=anGen;anBusy=true;
+  while(gen===anGen&&anQueue.length&&!thinking&&analysisOn()){
+    var n=anQueue.shift();
+    if(n>moves.length)continue;
+    var r=await run('an',{type:'analyze',start:E.START,moves:moves.slice(0,n),depth:5,time:350});
+    if(gen!==anGen)return;
+    evals[n]=(n%2===0)?r.score:-r.score;
+    scoreAt(n-1);scoreAt(n);renderEval();
+  }
+  if(gen===anGen)anBusy=false;
+}
+// Mark your move k if it cost clearly more than the engine's best move.
+function scoreAt(k){
+  if(k<0||k>=moves.length||evals[k]===undefined||evals[k+1]===undefined)return;
+  var mover=(k%2===0)?1:-1;
+  if(mover!==player)return;
+  var cl=function(x){return Math.max(-1500,Math.min(1500,x));};
+  var loss=(cl(evals[k])-cl(evals[k+1]))*mover,m=E.classifyLoss(loss);
+  marks[k]=m?{m:m,loss:loss}:null;
+  updateMoves();updateButtons();
+}
+function lastMistake(){for(var k=moves.length-1;k>=0;k--){if(marks[k]&&marks[k].m)return k;}return -1;}
+function renderEval(){
+  var wrap=$('evalWrap');
+  if(!S.evalBar){wrap.style.display='none';return;}
+  wrap.style.display='';
+  var n=-1;
+  for(var i=Math.min(moves.length,evals.length-1);i>=0;i--){if(evals[i]!==undefined){n=i;break;}}
+  if(n<0){$('evalFill').style.width='50%';$('evalTxt').textContent='…';return;}
+  var cp=evals[n];
+  $('evalFill').style.width=(E.evalFrac(cp)*100).toFixed(1)+'%';
+  $('evalTxt').textContent=Math.abs(cp)<15?'Even':(cp>0?'White ':'Black ')+E.fmtEval(Math.abs(cp));
+}
+function updateButtons(){
+  var idle=!!pos&&!busy&&!gameOver&&pos.side===player;
+  $('btnHint').disabled=!idle||hintBusy;
+  $('btnFix').disabled=!idle||lastMistake()<0;
+  $('btnUndo').disabled=!pos||busy||gameOver||!moves.length;
+}
+async function doHint(){
+  if(busy||gameOver||hintBusy||pos.side!==player)return;
+  var tok=token,len=moves.length;
+  hintBusy=true;hint=null;updateButtons();setStatus('Looking for a good move…','think');
+  var r=await run('an',{type:'analyze',start:E.START,moves:moves.slice(),depth:8,time:1500});
+  if(tok!==token||moves.length!==len)return;       // the game moved on while we were thinking
+  hintBusy=false;
+  if(!r||!r.move){setStatus('Your move');updateButtons();return;}
+  var ex=E.explainMove(pos,r.move);
+  hint={f:r.move&63,t:(r.move>>6)&63};
+  stats.hints++;saveStats();
+  setStatus('Hint: '+ex.san+' — '+ex.why,'hint');
+  refresh();
+}
+
+/* ---------- statistics ---------- */
+var STATS_KEY='battlechess.stats';
+function loadStats(){try{return E.cleanStats(JSON.parse(localStorage.getItem(STATS_KEY)||'null'));}catch(e){return E.emptyStats();}}
+function saveStats(){try{localStorage.setItem(STATS_KEY,JSON.stringify(stats));}catch(e){}}
+function showStats(){
+  if(overlay.classList.contains('on'))return;
+  var s=stats,rate=s.games?Math.round(s.wins/s.games*100)+'%':'–';
+  var rows=[['Games played',s.games],['Won · lost · drawn',s.wins+' · '+s.losses+' · '+s.draws],['Win rate',rate],
+    ['Win streak (best)',s.streak+' ('+s.bestStreak+')'],['Pieces taken · lost',s.taken+' · '+s.lost],
+    ['Fastest win',s.fastestWin?s.fastestWin+' moves':'–'],['Longest game',s.longest?s.longest+' moves':'–'],
+    ['Hints used',s.hints],['Moves taken back',s.takebacks]];
+  var names={easy:'Easy',normal:'Normal',hard:'Hard',insane:'Insane'};
+  var h='<div class="card"><h2>Statistics</h2><table class="stat">';
+  rows.forEach(function(r){h+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';});
+  h+='</table><h3>Won · lost · drawn by level</h3><table class="stat">';
+  ['easy','normal','hard','insane'].forEach(function(id){var l=s.levels[id];h+='<tr><td>'+names[id]+'</td><td>'+l.w+' · '+l.l+' · '+l.d+'</td></tr>';});
+  h+='</table><div class="row" style="margin-top:12px"><button class="btn" id="stClose">Close</button><button class="btn sec" id="stReset">Reset</button></div></div>';
+  overlay.innerHTML=h;overlay.classList.add('on');
+  $('stClose').onclick=hideOverlay;
+  var armed=false;
+  $('stReset').onclick=function(){
+    if(!armed){armed=true;this.textContent='Tap again to erase';return;}
+    stats=E.emptyStats();saveStats();hideOverlay();showStats();
+  };
+}
+
 /* ---------- save and resume ---------- */
 var SAVE_KEY='battlechess.save',leaveOpen=false;
 function saveGame(){
@@ -882,13 +1120,14 @@ function restoreGame(){
     }
     if(!p.legal().length||p.half>=100||p.repCount()>=3||p.insufficient())return false;
     token++;resetWorker();hideOverlay();
-    pos=p;moves=d.moves.slice();san=sn;player=d.player;flipped=player===-1;
-    selected=-1;gameOver=false;busy=false;
+    pos=p;moves=d.moves.slice();san=sn;marks=sn.map(function(){return null;});evals=[];hint=null;player=d.player;flipped=player===-1;
+    selected=-1;gameOver=false;busy=false;updateButtons();
     var lm=moves[moves.length-1];lastFrom=lm&63;lastTo=(lm>>6)&63;
     buildBoard();buildPieces();layout();evalState();refresh();updateTrays();updateMoves();
+    enqueue(moves.length);renderEval();
     if(pos.side!==player)aiTurn(token);
     else if(pos.inCheck())setStatus('Check! Your move.','warn');else setStatus('Your move');
-    return true;
+    kick();return true;
   }catch(e){return false;}
 }
 // Android back button: the page decides (close a dialog, ask before leaving, or exit). The game is saved as it goes.
@@ -969,8 +1208,15 @@ if(bridge()){$('rowVib').style.display='';$('rowAwake').style.display='';}
 applyAwake();
 $('btnNew').onclick=function(){ac();newGame();};
 $('btnUndo').onclick=undo;
+$('btnHint').onclick=function(){ac();doHint();};
+$('btnFix').onclick=fixMistake;
+$('btnStats').onclick=showStats;
+$('chkEval').checked=S.evalBar;$('chkAnalyze').checked=S.analyze;
+$('chkEval').onchange=function(){S.evalBar=this.checked;saveS();layout();renderEval();if(pos){enqueue(moves.length);kick();}};
+$('chkAnalyze').onchange=function(){S.analyze=this.checked;saveS();if(pos){enqueue(moves.length);kick();}updateButtons();};
 window.addEventListener('resize',layout);
-worker=makeWorker();
+W.ai=makeWorker();W.an=makeWorker();
+stats=loadStats();
 renderVer();
 (function autoCheck(){
   if(isWeb)return;

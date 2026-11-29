@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
-  "notes": "First release: chess with animated capture battles, four opponent levels (Easy, Normal, Hard, Insane), save and resume, undo, sounds and vibration",
+  "version": "1.1.0",
+  "notes": "Hint button with reasons, evaluation bar, mistake marks and Undo my mistake, stats screen, stronger Normal level so the four levels are evenly spaced",
   "url": "https://github.com/Orangitaz/OrangitazBattleChess/releases/latest"
 }

@@ -19,6 +19,7 @@ Tap a piece, then tap where it should go. Dots show legal moves, a red ring show
 - **Battle animations** on every capture, with sparks, screen shake and synthesized sound. Switch animations and sound off in the Menu
 - Play White, Black or random; the board turns to face you
 - **Layout**: the board, then under it the move list on the left and, on the right, a Hint tile (Hint, Undo my mistake, Undo) above a Menu tile. The Menu opens a sheet with the opponent level, Play as, the switches (animations, sound, vibration, keep screen on, mark my mistakes, evaluation bar), New game, Stats and the version/update check. On a wide screen the tiles sit in a column beside the board
+- **Hand-drawn pieces**: every piece is a vector drawing (no font needed), shaded ivory for White and dark wood for Black, so they look the same on every phone and stay sharp at any size, including the captured-piece trays and the promotion picker
 - Undo, move list, captured-pieces display, last-move and check highlighting
 - **Save and resume**: the game is saved after every move, so if the app is closed or Android stops it, it picks up where you left off
 - **Android**: the back button asks before leaving, vibration on captures, and the screen can be kept on while you play (both switchable)

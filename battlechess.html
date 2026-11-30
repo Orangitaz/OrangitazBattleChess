@@ -19,10 +19,6 @@ h1{margin:0;font-size:22px;letter-spacing:1px;color:#f5d98a;text-shadow:0 2px 6p
 #status.think{background:#2b2a12;border-color:#8a7a2a}
 main{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start}
 #boardWrap{display:flex;flex-direction:column;align-items:center;gap:6px}
-.tray{height:calc(var(--cell,40px)*.6);width:var(--bs,320px);display:flex;align-items:center;gap:0;font-size:calc(var(--cell,40px)*.5);line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans",serif;overflow:hidden}
-.tray span{margin-right:-.15em}
-.tray .w{color:#fff4d6;-webkit-text-stroke:1px #3b2410;paint-order:stroke fill}
-.tray .b{color:#241812;-webkit-text-stroke:1px #d8c7a0;paint-order:stroke fill}
 #boardBox{position:relative;width:var(--bs,320px);height:var(--bs,320px);box-shadow:0 0 0 6px #5b3a1e,0 0 0 9px #2a190c,0 14px 40px rgba(0,0,0,.7);margin:6px 0}
 #board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
 .sq{position:relative;cursor:pointer}
@@ -38,9 +34,6 @@ main{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:fle
 .co.r{left:3px;top:1px}.co.f{right:3px;bottom:0}
 #pieces,#fx{position:absolute;inset:0;pointer-events:none}
 #pieces{overflow:visible}
-.piece{position:absolute;left:0;top:0;width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;font-size:calc(var(--cell)*.82);line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans","Arial Unicode MS",serif;will-change:transform;user-select:none;-webkit-user-select:none;paint-order:stroke fill}
-.piece.w{color:#fff4d6;-webkit-text-stroke:calc(var(--cell)*.045) #3b2410;text-shadow:0 calc(var(--cell)*.05) calc(var(--cell)*.07) rgba(0,0,0,.55)}
-.piece.b{color:#241812;-webkit-text-stroke:calc(var(--cell)*.04) #d8c7a0;text-shadow:0 calc(var(--cell)*.05) calc(var(--cell)*.07) rgba(0,0,0,.55)}
 .spark{position:absolute;border-radius:50%;pointer-events:none}
 .fxt{position:absolute;pointer-events:none;line-height:1;z-index:40}
 #overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,3,.66);z-index:60}
@@ -48,9 +41,6 @@ main{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:fle
 .card{background:linear-gradient(#3a2616,#24160b);border:2px solid #8a5a2b;border-radius:14px;padding:18px 20px;text-align:center;box-shadow:0 10px 40px #000;max-width:90%;max-height:92%;overflow:auto}
 .card h2{margin:0 0 12px;font-size:20px;color:#f5d98a}
 .card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.pbtn{width:calc(var(--cell)*1.1);height:calc(var(--cell)*1.1);font-size:calc(var(--cell)*.85);line-height:1;border-radius:10px;border:2px solid #8a5a2b;background:#e6cf9f;cursor:pointer;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans",serif;padding:0}
-.pbtn.w{color:#fff4d6;-webkit-text-stroke:1.5px #3b2410;paint-order:stroke fill}
-.pbtn.b{color:#241812;-webkit-text-stroke:1px #d8c7a0;paint-order:stroke fill}
 button.btn{background:#7a4a22;color:#fff3d6;border:1px solid #b4793a;border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer;font-weight:600}
 button.btn:active{transform:translateY(1px)}
 button.btn.sec{background:#3a2616;border-color:#6b4524}
@@ -66,6 +56,21 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
 .note{font-size:12px;opacity:.6;line-height:1.4}
 .note a{color:#f5d98a;cursor:pointer;text-decoration:underline}
 #ver{font-size:13px;opacity:.85}
+/* pieces: drawn as SVG (see PIECE_ART), so they look the same on every phone */
+.tray{height:calc(var(--cell,40px)*.6);width:var(--bs,320px);display:flex;align-items:center;overflow:hidden}
+.tray .tp{display:block;flex:none;width:calc(var(--cell,40px)*.52);height:calc(var(--cell,40px)*.52);margin-right:calc(var(--cell,40px)*-.14)}
+.piece{position:absolute;left:0;top:0;width:var(--cell);height:var(--cell);will-change:transform;user-select:none;-webkit-user-select:none}
+.piece svg{position:absolute;left:7%;top:7%;width:86%;height:86%;filter:drop-shadow(0 calc(var(--cell)*.04) calc(var(--cell)*.05) rgba(0,0,0,.5))}
+.pbtn{width:calc(var(--cell)*1.1);height:calc(var(--cell)*1.1);border-radius:10px;border:2px solid #8a5a2b;background:#e6cf9f;cursor:pointer;padding:calc(var(--cell)*.08)}
+.pbtn svg{width:100%;height:100%;display:block}
+.pc{display:block;overflow:visible}
+.pcw{--pf:url(#gradW);--ps:#3b2410;--pe:#3b2410;--ph:#ffffff}
+.pcb{--pf:url(#gradB);--ps:#e8d8b0;--pe:#e8d8b0;--ph:#ffffff}
+.pc .b{fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round}
+.pc .d{fill:none;stroke:var(--ps);stroke-width:2;stroke-linecap:round;opacity:.75}
+.pc .d.t{stroke-width:3.2}
+.pc .e{fill:var(--pe)}
+.pc .h{fill:none;stroke:var(--ph);stroke-width:2.4;stroke-linecap:round;opacity:.45}
 #status.hint{background:#12304a;border-color:#3a7cb8}
 .sq.hf,.sq.ht{box-shadow:inset 0 0 0 calc(var(--cell,40px)*.07) #4aa3ff}
 .sq.ht{background-image:radial-gradient(circle,rgba(74,163,255,.55) 0%,rgba(74,163,255,0) 70%)}
@@ -107,6 +112,10 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="gradW" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#f2e2bd"/><stop offset="1" stop-color="#cdb487"/></linearGradient>
+ <linearGradient id="gradB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a362a"/><stop offset=".55" stop-color="#2a1d15"/><stop offset="1" stop-color="#120b07"/></linearGradient>
+</defs></svg>
 <div id="app">
  <header><h1>&#9876;&#65039; Battle Chess</h1><div id="status">Loading…</div></header>
  <main>
@@ -627,7 +636,20 @@ var $=function(id){return document.getElementById(id);};
 var engineText=$('engine').textContent;
 var E=new Function(engineText+'\nreturn {Pos:Pos,think:think,START:START,analyze:analyze,sqName:sqName,notateOn:notateOn,explainMove:explainMove,classifyLoss:classifyLoss,fmtEval:fmtEval,evalFrac:evalFrac,emptyStats:emptyStats,cleanStats:cleanStats,recordGame:recordGame};')();
 
-var GL={1:'\u265F',2:'\u265E',3:'\u265D',4:'\u265C',5:'\u265B',6:'\u265A'},VS='\uFE0E';
+/* ---------- piece art: 100 x 100 drawings, one per piece type ---------- */
+// Classes inside each drawing: b = solid shape with outline, d = engraved detail line, e = dark spot (eye...), h = highlight.
+const BASE_ART='<path class="b" d="M26 80 L31 71 H69 L74 80 Z"/><rect class="b" x="20" y="79" width="60" height="12" rx="4.5"/><path class="h" d="M27 84 H73"/>';
+const PIECE_ART={
+  1:'<path class="b" d="M39 46 C39 58 34 64 30 72 H70 C66 64 61 58 61 46 Z"/><rect class="b" x="33" y="40" width="34" height="8" rx="4"/><circle class="b" cx="50" cy="29" r="12.5"/><path class="h" d="M42 25 Q44 20 49 19"/>'+BASE_ART,
+  2:'<path class="b" d="M29 72 C29 58 34 49 43 42 C37 43 32 46 27 51 C23 54 18 51 19 46 C21 39 29 31 35 25 L37 12 L45 20 C50 16 57 15 63 18 C75 23 80 38 78 54 C77 62 75 68 73 72 Z"/><circle class="e" cx="45" cy="31" r="2.8"/><circle class="e" cx="23" cy="46" r="1.9"/><path class="d" d="M26 52 C30 52 33 50 35 47"/><path class="d" d="M62 22 C68 30 70 42 68 54 M69 27 C74 35 75 45 73 55"/><path class="h" d="M38 20 L37 28"/>'+BASE_ART,
+  3:'<circle class="b" cx="50" cy="14" r="5.5"/><path class="b" d="M50 19 C63 27 69 38 64 48 C62 52 58 53 58 57 H42 C42 53 38 52 36 48 C31 38 37 27 50 19 Z"/><path class="d t" d="M49 31 L58 42"/><rect class="b" x="32" y="56" width="36" height="8" rx="4"/><path class="b" d="M41 64 C41 68 38 70 31 72 H69 C62 70 59 68 59 64 Z"/><path class="h" d="M43 28 Q41 34 42 40"/>'+BASE_ART,
+  4:'<path class="b" d="M27 17 H38 V26 H44 V17 H56 V26 H62 V17 H73 V33 L66 38 V64 L73 72 H27 L34 64 V38 L27 33 Z"/><path class="d" d="M34 44 H66 M34 58 H66"/><rect class="e" x="47.5" y="47" width="5" height="8" rx="2.5"/><path class="h" d="M31 22 V30"/>'+BASE_ART,
+  5:'<path class="b" d="M27 72 L18 33 L33 52 L35 26 L44 50 L50 21 L56 50 L65 26 L67 52 L82 33 L73 72 Z"/><circle class="b" cx="18" cy="29" r="4.6"/><circle class="b" cx="35" cy="21" r="4.6"/><circle class="b" cx="50" cy="16" r="4.6"/><circle class="b" cx="65" cy="21" r="4.6"/><circle class="b" cx="82" cy="29" r="4.6"/><path class="d" d="M29 62 H71"/><circle class="e" cx="50" cy="55" r="2.6"/><path class="h" d="M33 58 L30 46"/>'+BASE_ART,
+  6:'<path class="b" d="M31 72 C27 58 29 46 36 40 C40 37 44 36 50 36 C56 36 60 37 64 40 C71 46 73 58 69 72 Z"/><rect class="b" x="33" y="34" width="34" height="9" rx="4"/><path class="b" d="M46 6 H54 V13 H62 V21 H54 V34 H46 V21 H38 V13 H46 Z"/><path class="d" d="M36 61 H64"/><circle class="e" cx="50" cy="51" r="3"/><path class="h" d="M34 52 L32 62"/>'+BASE_ART
+};
+function pieceSVG(type,color){
+  return '<svg class="pc pc'+color+'" viewBox="0 0 100 100" aria-hidden="true">'+PIECE_ART[type]+'</svg>';
+}
 var S={level:'normal',color:'w',anim:true,sound:true,vib:true,awake:true,evalBar:false,analyze:true};
 // The Android app injects AndroidBridge (vibration, keep-screen-on, exit); in a browser it does not exist.
 var bridge=function(){return typeof AndroidBridge!=='undefined'?AndroidBridge:null;};
@@ -834,7 +856,7 @@ function buildBoard(){
 }
 function mkPiece(p,sq){
   var el=document.createElement('div');el.className='piece '+(p>0?'w':'b');
-  el.textContent=GL[Math.abs(p)]+VS;el.dataset.t=Math.abs(p);place(el,sq);piecesEl.appendChild(el);return el;
+  el.innerHTML=pieceSVG(Math.abs(p),p>0?'w':'b');el.dataset.t=Math.abs(p);place(el,sq);piecesEl.appendChild(el);return el;
 }
 function buildPieces(){
   piecesEl.innerHTML='';pieceEls=new Array(64).fill(null);
@@ -863,7 +885,7 @@ function refresh(){
 function updateTrays(){
   var INIT={1:8,2:2,3:2,4:2,5:1},w={},b={},s,p;
   for(s=0;s<64;s++){p=pos.b[s];if(p>0)w[p]=(w[p]||0)+1;else if(p<0)b[-p]=(b[-p]||0)+1;}
-  function lost(cnt,col){var h='';for(var t=5;t>=1;t--){var n=Math.max(0,INIT[t]-(cnt[t]||0));for(var i=0;i<n;i++)h+='<span class="'+col+'">'+GL[t]+VS+'</span>';}return h;}
+  function lost(cnt,col){var h='';for(var t=5;t>=1;t--){var n=Math.max(0,INIT[t]-(cnt[t]||0));for(var i=0;i<n;i++)h+='<span class="tp">'+pieceSVG(t,col)+'</span>';}return h;}
   var mine=player===1?'w':'b',theirs=player===1?'b':'w';
   $('capBottom').innerHTML=lost(player===1?b:w,theirs);
   $('capTop').innerHTML=lost(player===1?w:b,mine);
@@ -982,7 +1004,7 @@ async function doMove(m,tok){
   }else await slide(el,f,t,ap);
   if(tok!==token)return null;
   PE[f]=null;PE[t]=el;
-  if(pr){el.textContent=GL[pr]+VS;el.dataset.t=pr;var q=xy(t);fxText({x:q.x+CELL/2,y:q.y+CELL/2},'\uD83D\uDC51',CELL*0.9,600);sparks({x:q.x+CELL/2,y:q.y+CELL/2},12);}
+  if(pr){el.innerHTML=pieceSVG(pr,side>0?'w':'b');el.dataset.t=pr;var q=xy(t);fxText({x:q.x+CELL/2,y:q.y+CELL/2},'\uD83D\uDC51',CELL*0.9,600);sparks({x:q.x+CELL/2,y:q.y+CELL/2},12);}
   pos.make(m);moves.push(m);san.push(txt);marks.push(null);hint=null;lastFrom=f;lastTo=t;selected=-1;
   var st=evalState();
   if(st==='mate')san[san.length-1]+='#';else if(st==='check')san[san.length-1]+='+';
@@ -1029,7 +1051,7 @@ function hideOverlay(){leaveOpen=false;overlay.classList.remove('on');overlay.in
 function showPromo(cands){
   var h='<div class="card"><h2>Promote to</h2><div class="row">';
   var order=[5,4,3,2];
-  order.forEach(function(pt){h+='<button class="pbtn '+(player===1?'w':'b')+'" data-pt="'+pt+'">'+GL[pt]+VS+'</button>';});
+  order.forEach(function(pt){h+='<button class="pbtn" data-pt="'+pt+'">'+pieceSVG(pt,player===1?'w':'b')+'</button>';});
   h+='</div></div>';overlay.innerHTML=h;overlay.classList.add('on');
   var btns=overlay.querySelectorAll('.pbtn');
   for(var i=0;i<btns.length;i++)(function(b){b.onclick=function(){

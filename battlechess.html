@@ -443,7 +443,13 @@ function noisyRoot(pos,legal,depth,noise){
   const side=pos.side;let best=legal[0],bs=-Infinity;
   for(let i=0;i<legal.length;i++){
     const m=legal[i];pos.make(m);
-    const s=-nm(pos,depth-1,-INF,INF,1,true)+(Math.random()*2-1)*noise;
+    let s;
+    if(depth===0){
+      // no lookahead: judge the position straight after its own move, but notice if that move ends the game
+      if(!pos.legal().length)s=pos.inCheck()?MATE:0;
+      else s=-evaluate(pos);
+      s+=(Math.random()*2-1)*noise;
+    }else s=-nm(pos,depth-1,-INF,INF,1,true)+(Math.random()*2-1)*noise;
     pos.unmake();
     if(s>bs){bs=s;best=m;}
   }
@@ -468,10 +474,12 @@ function searchID(pos,cfg){
   return {move:best,score:bestScore,depth:reached,nodes:nodes};
 }
 const CFG={
-  easy:{noisy:1,depth:1,noise:140,rand:0.22},
-  normal:{noisy:1,depth:3,noise:120,rand:0.05},
-  hard:{depth:4,time:2200,openDepth:3,openNoise:12},
-  insane:{depth:12,time:5000,openDepth:4,openNoise:8}
+  // depth = half-moves looked ahead (0 = judges only the position after its own move); noise = up to this many
+  // centipawns added to each move's score; rand = chance of playing a random legal move instead
+  easy:{noisy:1,depth:0,noise:30,rand:0.35},
+  normal:{noisy:1,depth:1,noise:30,rand:0.15},
+  hard:{depth:3,time:2200,openDepth:3,openNoise:12,rand:0.05},
+  insane:{depth:8,time:5000,openDepth:4,openNoise:8}
 };
 function think(pos,level){
   const cfg=CFG[level]||CFG.normal,legal=pos.legal();

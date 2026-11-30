@@ -29,12 +29,14 @@ The engine is written from scratch (no libraries): 8x8 array board, legal-move g
 
 | Level | How it plays |
 |---|---|
-| Easy | Looks one move ahead, adds a lot of random noise to its choices, and plays a random legal move about 1 time in 5 |
-| Normal | Looks three moves ahead (plus captures) with noise, and a random move about 1 time in 20 |
-| Hard | Searches 4 moves deep (about 2 seconds at most); picks varied moves for the first few moves of the game |
-| Insane | Searches up to 12 moves deep with a 5 second limit per move, so it gets stronger the faster your phone is |
+| Easy | No lookahead: judges the position straight after its own move (it still notices a move that mates), a little noise, and a random legal move about 35% of the time |
+| Normal | Looks 1 half-move ahead (its own move, then the captures that follow), a little noise, and a random move about 15% of the time |
+| Hard | Looks 3 half-moves ahead (its move, your reply, its follow-up; 2 seconds at most), a random move about 5% of the time, varied openings |
+| Insane | Looks up to 8 half-moves ahead with a 5 second limit per move, so it gets stronger the faster your phone is; no random moves, varied openings |
 
-Insane is a strong club-level opponent, not Stockfish. The settings are in `CFG` inside `battlechess.html`. The hint, the evaluation bar and the mistake marks use a separate search that runs in its own worker (about 0.35 s per position for the bar and marks, 1.5 s for a hint) and only while the opponent is not thinking, so they never take time from the opponent.
+A half-move is one move by one side (White's move, or Black's reply). 
+
+Insane is a strong club-level opponent, not Stockfish. The settings are in `CFG` inside `battlechess.html`: `depth` (half-moves ahead), `noise` (up to that many hundredths of a pawn added to each move's score) and `rand` (the chance of a random move). The hint, the evaluation bar and the mistake marks use a separate search that runs in its own worker (about 0.35 s per position for the bar and marks, 1.5 s for a hint) and only while the opponent is not thinking, so they never take time from the opponent.
 
 ### How strong are the levels?
 
@@ -42,11 +44,11 @@ Insane is a strong club-level opponent, not Stockfish. The settings are in `CFG`
 
 | Match | Result |
 |---|---|
-| Normal vs Easy | 78 wins, 2 draws, 0 losses in 80 games (98.8%) |
-| Hard vs Normal | 60 wins in 60 games |
-| Insane vs Hard | 12 wins in 12 games with Insane limited to 2 seconds a move (with 0.8 seconds: 9 wins, 1 draw in 10) |
+| Normal vs Easy | 78 wins, 2 losses in 80 games (97.5%) |
+| Hard vs Normal | 79 wins, 1 loss in 80 games (98.8%) |
+| Insane vs Hard | 28 wins in 28 games |
 
-In rating terms that is roughly 500 to 650 points between each level (a 90% score is about 380 points, 95% about 510), so the four levels are evenly spaced from "a beginner can win" to "a strong club player would have to be careful". These are gaps between the levels, not ratings against humans: nothing here was measured against people. Easy also scores about 7% and Normal about 81% against the reference player (`ref`, a 2-move searcher with a random move 1 time in 10), if you want a fixed yardstick. To try your own setting, pass it in full instead of a name, for example `node tests/calibrate.js n:3:120:0.05 hard 40` (fixed depth, noise, chance of a random move) or `i:4:1000 hard 40` (search depth, milliseconds). `INSANE_MS=800` shortens Insane's time limit so a match finishes sooner.
+In rating terms each step is at least 600 points (a 90% score is about 380 points, 95% about 510, 97.5% about 630), so the four levels run from "a beginner can win" to "a strong club player would have to be careful", with big steps between them. These are gaps between the levels, not ratings against humans: nothing here was measured against people. The reference player (`ref`, a 2-half-move searcher with some noise and a random move 1 time in 10) beats Easy 60–0 and Normal about 85%, if you want a fixed yardstick. To try your own setting, pass it in full instead of a name, for example `node tests/calibrate.js n:2:60:0.05 normal 40` (fixed depth, noise, chance of a random move) or `i:4:1000 hard 40` (search depth, milliseconds). `INSANE_MS=800` shortens Insane's time limit so a match finishes sooner.
 
 ## iPhone and other browsers (web version)
 

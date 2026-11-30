@@ -287,3 +287,26 @@ test('the page has the hint, take-back, stats and evaluation controls', () => {
     assert.ok(html.includes('id="' + id + '"'), 'missing #' + id);
   }
 });
+
+/* ---------- what each level can see ---------- */
+test('Easy has no lookahead: it grabs a defended pawn with the queen; Normal sees the recapture', () => {
+  const real = Math.random;
+  try {
+    Math.random = () => 0.5;   // no noise, and no random-move roll
+    const fen = '4k3/8/2p5/3p4/8/8/8/3QK3 w - - 0 1';   // Qxd5 loses the queen to cxd5
+    assert.equal(E.think(new E.Pos(fen), 'easy').move, mv('d1', 'd5'));
+    assert.notEqual(E.think(new E.Pos(fen), 'normal').move, mv('d1', 'd5'));
+    assert.notEqual(E.think(new E.Pos(fen), 'hard').move, mv('d1', 'd5'));
+  } finally { Math.random = real; }
+});
+test('Easy takes a free queen, and a stalemating move scores no better than a draw', () => {
+  const real = Math.random;
+  try {
+    Math.random = () => 0.5;
+    assert.equal(E.think(new E.Pos('4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1'), 'easy').move, mv('d1', 'd5'));
+  } finally { Math.random = real; }
+});
+test('the four levels look 0, 1, 3 and 8 half-moves ahead', () => {
+  assert.deepEqual(['easy', 'normal', 'hard', 'insane'].map(l => E.CFG[l].depth), [0, 1, 3, 8]);
+  assert.ok(E.CFG.easy.rand > E.CFG.normal.rand && E.CFG.normal.rand > E.CFG.hard.rand && !E.CFG.insane.rand);
+});

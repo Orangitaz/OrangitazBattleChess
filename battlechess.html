@@ -86,6 +86,9 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
 #tileHint{grid-area:hint;display:flex;flex-direction:column;gap:6px;padding:8px}
 #tileMenu{grid-area:menu;padding:8px}
 #strip .btn{width:100%;padding:7px 4px;font-size:14px}
+#btnMenu{position:relative}
+#btnMenu.update::after{content:"";position:absolute;top:5px;right:9px;width:11px;height:11px;border-radius:50%;background:#ff5a3c;box-shadow:0 0 0 2px #3a2616,0 0 8px #ff5a3c;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.3);opacity:.75}}
 .sheet{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,3,.66);z-index:70}
 .sheet.on{display:flex}
 .card.menu{text-align:left;width:min(92%,380px)}
@@ -1207,6 +1210,24 @@ async function getJSON(url){
   }finally{clearTimeout(to);}
 }
 // The update only counts once its release (with the APK) is published, so "Download" always gets the file.
+// A newer version found by a check is remembered, so the dot on the Menu tile is there on the next launch too
+// (it goes away by itself once the installed version catches up).
+var NEWER_KEY='battlechess-newer';
+function setUpdateDot(on){
+  var b=$('btnMenu');b.classList.toggle('update',!!on);
+  b.setAttribute('aria-label',on?'Menu (update available)':'Menu');
+}
+function showUpdate(latest,apk,notes){
+  setUpdateDot(true);
+  renderVer('<b>Update v'+esc(latest)+' available</b> \u2014 <a href="'+esc(apk)+'" target="_blank" rel="noopener">Download</a>'+(notes?'<br>'+esc(String(notes).slice(0,200)):''));
+}
+function restoreUpdate(){
+  try{
+    var d=JSON.parse(localStorage.getItem(NEWER_KEY)||'null');
+    if(d&&/^\d+\.\d+\.\d+$/.test(d.v)&&cmpVer(d.v,APP_VERSION)>0&&/^https:\/\/github\.com\//.test(d.apk||''))showUpdate(d.v,d.apk,d.notes||'');
+    else if(d)localStorage.removeItem(NEWER_KEY);
+  }catch(e){}
+}
 async function checkUpdate(manual){
   if(manual)renderVer('Checking…');
   try{
@@ -1223,9 +1244,13 @@ async function checkUpdate(manual){
     }
     try{localStorage.setItem('battlechess-lastcheck',String(Date.now()));}catch(e){}
     if(/^\d+\.\d+\.\d+$/.test(latest)&&cmpVer(latest,APP_VERSION)>0){
-      renderVer('<b>Update v'+esc(latest)+' available</b> — <a href="'+esc(apk)+'" target="_blank" rel="noopener">Download</a>'+(notes?'<br>'+esc(notes.slice(0,200)):''));
-    }else if(manual)renderVer('Up to date · <a id="chk">Check again</a>');
-    else renderVer();
+      showUpdate(latest,apk,notes);
+      try{localStorage.setItem(NEWER_KEY,JSON.stringify({v:latest,apk:apk,notes:notes.slice(0,200)}));}catch(e){}
+    }else{
+      setUpdateDot(false);
+      try{localStorage.removeItem(NEWER_KEY);}catch(e){}
+      if(manual)renderVer('Up to date \u00b7 <a id="chk">Check again</a>');else renderVer();
+    }
   }catch(e){
     if(manual)renderVer('Couldn’t check for updates · <a id="chk">Try again</a>');
     else renderVer();
@@ -1262,6 +1287,7 @@ window.addEventListener('resize',layout);
 W.ai=makeWorker();W.an=makeWorker();
 stats=loadStats();
 renderVer();
+if(!isWeb)restoreUpdate();
 (function autoCheck(){
   if(isWeb)return;
   var last=0;try{last=+localStorage.getItem('battlechess-lastcheck')||0;}catch(e){}

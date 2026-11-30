@@ -79,7 +79,7 @@ Keep `release.jks` somewhere safe and never commit it. Without these secrets the
 
 ## Updates
 
-The app shows its version at the bottom of the Menu, checks this repo's latest release once a day on launch, and has a "Check for updates" link. When a newer release is published it shows "Update available" with the release notes and a download link. The repo must be public for the check to work; if it can't reach GitHub the app shows "Couldn't check for updates" and keeps working.
+The app shows its version at the bottom of the Menu, checks this repo's latest release once a day on launch, and has a "Check for updates" link. When a newer release is published it shows "Update available" with the release notes and a download link, and a pulsing red dot appears on the Menu tile so you notice it. The dot is remembered between launches and disappears once you install the update. The repo must be public for the check to work; if it can't reach GitHub the app shows "Couldn't check for updates" and keeps working.
 
 ### Releasing a new version
 

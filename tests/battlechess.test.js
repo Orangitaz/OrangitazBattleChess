@@ -310,3 +310,10 @@ test('the four levels look 0, 1, 3 and 8 half-moves ahead', () => {
   assert.deepEqual(['easy', 'normal', 'hard', 'insane'].map(l => E.CFG[l].depth), [0, 1, 3, 8]);
   assert.ok(E.CFG.easy.rand > E.CFG.normal.rand && E.CFG.normal.rand > E.CFG.hard.rand && !E.CFG.insane.rand);
 });
+
+test('the Menu tile shows a dot when an update is available', () => {
+  const html = read();
+  assert.ok(html.includes('#btnMenu.update::after'));
+  assert.ok(html.includes("setUpdateDot(true)") && html.includes("setUpdateDot(false)"));
+  assert.ok(html.includes("battlechess-newer"));
+});

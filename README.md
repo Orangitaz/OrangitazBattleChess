@@ -14,10 +14,11 @@ Tap a piece, then tap where it should go. Dots show legal moves, a red ring show
 - **Four opponent levels** (see below), changeable at any time; the change applies from the opponent's next move
 - **Hint button**: the engine picks a good move, highlights it on the board and says why in a few words ("develops your knight", "wins the knight", "puts the king in check"). Hints are counted in your stats
 - **Mistake marks and "Undo my mistake"**: each of your moves is compared with the engine's best move. A move that costs about 1.5 pawns or more is marked `?`, 3.5 or more `??`, in the move list. "Undo my mistake" takes the game back to just before your latest marked move so you can try again (plain Undo still takes back one turn). Switch the marks off with "Mark my mistakes"
-- **Evaluation bar** (off by default, Settings panel): who the engine thinks is ahead, as a bar over the board and a number ("White +1.3", "Black +0.4", mates as "White +M3")
+- **Evaluation bar** (off by default; turn it on in the Menu): who the engine thinks is ahead, as a bar above the board and a number ("White +1.3", "Black +0.4", mates as "White +M3")
 - **Stats screen**: games, won/lost/drawn (overall and per level), win rate, win streak, pieces taken and lost, fastest win, longest game, hints used and moves taken back. Saved on the device; Reset needs two taps
-- **Battle animations** on every capture, with sparks, screen shake and synthesized sound. Switch animations and sound off in the side panel
+- **Battle animations** on every capture, with sparks, screen shake and synthesized sound. Switch animations and sound off in the Menu
 - Play White, Black or random; the board turns to face you
+- **Layout**: the board, then under it the move list on the left and, on the right, a Hint tile (Hint, Undo my mistake, Undo) above a Menu tile. The Menu opens a sheet with the opponent level, Play as, the switches (animations, sound, vibration, keep screen on, mark my mistakes, evaluation bar), New game, Stats and the version/update check. On a wide screen the tiles sit in a column beside the board
 - Undo, move list, captured-pieces display, last-move and check highlighting
 - **Save and resume**: the game is saved after every move, so if the app is closed or Android stops it, it picks up where you left off
 - **Android**: the back button asks before leaving, vibration on captures, and the screen can be kept on while you play (both switchable)
@@ -78,7 +79,7 @@ Keep `release.jks` somewhere safe and never commit it. Without these secrets the
 
 ## Updates
 
-The app shows its version at the bottom of the side panel, checks this repo's latest release once a day on launch, and has a "Check for updates" link. When a newer release is published it shows "Update available" with the release notes and a download link. The repo must be public for the check to work; if it can't reach GitHub the app shows "Couldn't check for updates" and keeps working.
+The app shows its version at the bottom of the Menu, checks this repo's latest release once a day on launch, and has a "Check for updates" link. When a newer release is published it shows "Update available" with the release notes and a download link. The repo must be public for the check to work; if it can't reach GitHub the app shows "Couldn't check for updates" and keeps working.
 
 ### Releasing a new version
 

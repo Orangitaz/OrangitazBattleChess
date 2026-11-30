@@ -55,7 +55,6 @@ button.btn{background:#7a4a22;color:#fff3d6;border:1px solid #b4793a;border-radi
 button.btn:active{transform:translateY(1px)}
 button.btn.sec{background:#3a2616;border-color:#6b4524}
 button.btn:disabled{opacity:.45}
-aside{width:min(100%,330px);display:flex;flex-direction:column;gap:12px}
 .panel{background:rgba(42,27,16,.8);border:1px solid #5b3a1e;border-radius:12px;padding:12px}
 .panel label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0;font-size:15px}
 select{background:#1d120a;color:#f0e6d2;border:1px solid #6b4524;border-radius:8px;padding:7px 8px;font-size:15px}
@@ -79,7 +78,29 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
 .stat tr:nth-child(odd){background:rgba(255,255,255,.05)}
 .card h3{margin:12px 0 4px}
 .card p.note{margin:10px 0 0}
-@media (max-width:899px){aside{width:min(100%,var(--bs,420px))}}
+/* under the board: moves on the left, Hint above Menu on the right (beside the board on a wide screen) */
+#strip{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"moves hint" "moves menu";gap:8px;width:var(--bs,320px)}
+#tileMoves{grid-area:moves;position:relative;padding:8px 10px;min-width:0}
+#tileMoves h3{margin:0 0 4px}
+#tileMoves #moves{position:absolute;left:10px;right:10px;top:30px;bottom:8px;max-height:none}
+#tileHint{grid-area:hint;display:flex;flex-direction:column;gap:6px;padding:8px}
+#tileMenu{grid-area:menu;padding:8px}
+#strip .btn{width:100%;padding:7px 4px;font-size:14px}
+.sheet{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,3,.66);z-index:70}
+.sheet.on{display:flex}
+.card.menu{text-align:left;width:min(92%,380px)}
+.card.menu h2{text-align:center}
+.card label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0;font-size:15px}
+.card.menu .row .btn{flex:1}
+.card.menu .note{margin-top:10px}
+@media (min-width:900px) and (orientation:landscape){
+  #strip{width:330px;grid-template-columns:1fr;grid-template-areas:"hint" "menu" "moves"}
+  #tileMoves{padding:12px}
+  #tileMoves #moves{position:static;max-height:240px}
+  #tileMoves h3{margin:0 0 6px}
+  #tileHint{flex-direction:row}
+  #strip .btn{padding:9px 6px;font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -92,26 +113,35 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
    <div id="boardBox"><div id="board"></div><div id="pieces"></div><div id="fx"></div><div id="overlay"></div></div>
    <div id="capBottom" class="tray"></div>
   </section>
-  <aside>
-   <div class="panel">
-    <label>Opponent
-     <select id="selLevel"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option><option value="insane">Insane</option></select></label>
-    <label>Play as
-     <select id="selColor"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select></label>
-    <label>Battle animations <input type="checkbox" id="chkAnim"></label>
-    <label>Sound <input type="checkbox" id="chkSnd"></label>
-    <label id="rowVib" style="display:none">Vibrate on captures <input type="checkbox" id="chkVib"></label>
-    <label id="rowAwake" style="display:none">Keep screen on <input type="checkbox" id="chkAwake"></label>
-    <label>Mark my mistakes <input type="checkbox" id="chkAnalyze"></label>
-    <label>Evaluation bar <input type="checkbox" id="chkEval"></label>
-    <div class="btns"><button class="btn" id="btnHint">💡 Hint</button><button class="btn sec" id="btnFix">Undo my mistake</button></div>
-    <div class="btns"><button class="btn" id="btnNew">New game</button><button class="btn sec" id="btnUndo">Undo</button><button class="btn sec" id="btnStats">Stats</button></div>
-    <p class="note">Opponent level changes take effect on its next move. “Play as” applies to the next new game. Insane can take a few seconds per move. Mistakes are marked ? (lost about 1.5 pawns) or ?? (3.5 or more) by comparing your move with the engine’s best; “Undo my mistake” takes the game back to just before your latest one.</p>
+  <section id="strip">
+   <div class="panel" id="tileMoves"><h3>Moves</h3><div id="moves"></div></div>
+   <div class="panel" id="tileHint">
+    <button class="btn" id="btnHint">💡 Hint</button>
+    <button class="btn sec" id="btnFix">Undo my mistake</button>
+    <button class="btn sec" id="btnUndo">Undo</button>
    </div>
-   <div class="panel"><h3>Moves</h3><div id="moves"></div></div>
-   <div class="panel"><div id="ver" class="note"></div></div>
-  </aside>
+   <div class="panel" id="tileMenu"><button class="btn sec" id="btnMenu">☰ Menu</button></div>
+  </section>
  </main>
+</div>
+
+<div id="menuSheet" class="sheet">
+ <div class="card menu">
+  <h2>Menu</h2>
+  <label>Opponent
+   <select id="selLevel"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option><option value="insane">Insane</option></select></label>
+  <label>Play as
+   <select id="selColor"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select></label>
+  <label>Battle animations <input type="checkbox" id="chkAnim"></label>
+  <label>Sound <input type="checkbox" id="chkSnd"></label>
+  <label id="rowVib" style="display:none">Vibrate on captures <input type="checkbox" id="chkVib"></label>
+  <label id="rowAwake" style="display:none">Keep screen on <input type="checkbox" id="chkAwake"></label>
+  <label>Mark my mistakes <input type="checkbox" id="chkAnalyze"></label>
+  <label>Evaluation bar <input type="checkbox" id="chkEval"></label>
+  <div class="row" style="margin-top:12px"><button class="btn" id="btnNew">New game</button><button class="btn sec" id="btnStats">Stats</button><button class="btn sec" id="btnMenuClose">Close</button></div>
+  <p class="note">Opponent level changes take effect on its next move. “Play as” applies to the next new game. Insane can take a few seconds per move. Mistakes are marked ? (lost about 1.5 pawns) or ?? (3.5 or more) by comparing your move with the engine’s best; “Undo my mistake” takes the game back to just before your latest one.</p>
+  <div id="ver" class="note"></div>
+ </div>
 </div>
 
 <script id="engine" type="text/plain">
@@ -781,7 +811,7 @@ async function battle(el,vEl,f,t,capSq,ap,vp){
 /* ---------- board building ---------- */
 function layout(){
   var w=window.innerWidth,h=window.innerHeight,wide=w>=900&&w>h;
-  var ex=S.evalBar?24:0,bs=wide?Math.min(w-400,h-130-ex):Math.min(w-28,h-300-ex);
+  var ex=S.evalBar?24:0,bs=wide?Math.min(w-400,h-195-ex):Math.min(w-28,h-390-ex);
   bs=Math.max(256,Math.min(bs,760));bs-=bs%8;CELL=bs/8;
   var st=document.documentElement.style;st.setProperty('--bs',bs+'px');st.setProperty('--cell',CELL+'px');
   for(var s=0;s<64;s++)if(pieceEls[s])place(pieceEls[s],s);
@@ -1140,6 +1170,7 @@ function restoreGame(){
 }
 // Android back button: the page decides (close a dialog, ask before leaving, or exit). The game is saved as it goes.
 window.battlechessBack=function(){
+  if($('menuSheet').classList.contains('on')){closeMenu();return 'handled';}
   if(leaveOpen)return 'exit';
   if(overlay.classList.contains('on')){hideOverlay();return 'handled';}
   if(gameOver||!moves.length)return 'exit';
@@ -1214,11 +1245,16 @@ $('chkVib').onchange=function(){S.vib=this.checked;saveS();};
 $('chkAwake').onchange=function(){S.awake=this.checked;saveS();applyAwake();};
 if(bridge()){$('rowVib').style.display='';$('rowAwake').style.display='';}
 applyAwake();
-$('btnNew').onclick=function(){ac();newGame();};
+$('btnNew').onclick=function(){ac();closeMenu();newGame();};
 $('btnUndo').onclick=undo;
 $('btnHint').onclick=function(){ac();doHint();};
 $('btnFix').onclick=fixMistake;
-$('btnStats').onclick=showStats;
+function openMenu(){if(overlay.classList.contains('on'))return;$('menuSheet').classList.add('on');}
+function closeMenu(){$('menuSheet').classList.remove('on');}
+$('btnMenu').onclick=openMenu;
+$('btnMenuClose').onclick=closeMenu;
+$('menuSheet').addEventListener('click',function(e){if(e.target===this)closeMenu();});
+$('btnStats').onclick=function(){closeMenu();showStats();};
 $('chkEval').checked=S.evalBar;$('chkAnalyze').checked=S.analyze;
 $('chkEval').onchange=function(){S.evalBar=this.checked;saveS();layout();renderEval();if(pos){enqueue(moves.length);kick();}};
 $('chkAnalyze').onchange=function(){S.analyze=this.checked;saveS();if(pos){enqueue(moves.length);kick();}updateButtons();};

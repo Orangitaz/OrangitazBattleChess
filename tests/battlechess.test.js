@@ -283,7 +283,7 @@ test('cleanStats repairs bad saved data and keeps good data', () => {
 });
 test('the page has the hint, take-back, stats and evaluation controls', () => {
   const html = read();
-  for (const id of ['btnHint', 'btnFix', 'btnStats', 'evalWrap', 'evalFill', 'chkEval', 'chkAnalyze']) {
+  for (const id of ['btnHint', 'btnFix', 'btnStats', 'btnMenu', 'menuSheet', 'tileHint', 'tileMenu', 'tileMoves', 'evalWrap', 'evalFill', 'chkEval', 'chkAnalyze']) {
     assert.ok(html.includes('id="' + id + '"'), 'missing #' + id);
   }
 });

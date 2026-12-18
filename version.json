@@ -1,5 +1,5 @@
 {
-  "version": "1.5.1",
-  "notes": "White pixel pieces are easier to read: silver-blue with a dark outline and gold crowns, and a bigger pawn with a shield",
+  "version": "1.6.0",
+  "notes": "A finishing move for all 30 pairings, fight speed (Fast/Normal/Full) with tap to skip, a voice for every piece, optional music",
   "url": "https://github.com/Orangitaz/OrangitazBattleChess/releases/latest"
 }

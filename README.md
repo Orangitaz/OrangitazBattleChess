@@ -23,6 +23,10 @@ Tap a piece, then tap where it should go. Dots show legal moves, a red ring show
 - **A finishing move for every pairing**: all 30 attacker-versus-victim combinations have their own attack (dash, leap, uppercut, smash, stomp, whirl, lightning, orb volley, beam, throw, joust) and their own way of dying (topple, shatter, ash, launch, vanish, sink, explode). Captions appear for big upsets
 - **Fight speed and skip**: Fast, Normal or Full in the Menu, and a tap anywhere during a fight skips to the end
 - **Sound**: every piece has its own voice when it strikes and when it falls (blade ting, horse whinny, magic zap, stone crash, queen chime, king horn), and there is an optional looping chiptune (Menu, Music; off by default)
+- **Two players on one phone**: Menu, Play against, A friend on this phone. The board turns to face whoever is up (switch that off if you prefer it fixed), Undo takes back one move, and the game is saved like any other. Two-player games are not counted in your stats
+- **Opening names**: the move list shows the name of the opening as you play it (about 70 openings and variations, from the Ruy Lopez to the London System)
+- **Board themes**: Wood, Marble, Night, Forest and Rose
+- **Hint options**: Full (the move and why) or Gentle (only the piece to move and the idea behind it), and a limit of Unlimited, 5, 3 or 1 hints per game
 - **Classic pieces** (the earlier hand-drawn vector set, still available): every piece is a vector drawing (no font needed), shaded ivory for White and dark wood for Black, so they look the same on every phone and stay sharp at any size, including the captured-piece trays and the promotion picker
 - Undo, move list, captured-pieces display, last-move and check highlighting
 - **Save and resume**: the game is saved after every move, so if the app is closed or Android stops it, it picks up where you left off

@@ -345,3 +345,26 @@ test('every attacker/victim pairing has its own finishing move, and fight speed,
   for (const id of ['selSpeed', 'chkMusic']) assert.ok(html.includes('id="' + id + '"'), id);
   assert.ok(html.includes('function skipFight'));
 });
+
+test('every opening in the name table is a legal sequence of moves', () => {
+  const html = read();
+  const m = html.match(/var OPENINGS=(\{.*?\});/s);
+  assert.ok(m, 'OPENINGS present');
+  const table = JSON.parse(m[1]);
+  assert.ok(Object.keys(table).length > 50);
+  for (const seq of Object.keys(table)) {
+    const p = new E.Pos(E.START);
+    for (const u of seq.split(' ')) {
+      const f = sq(u.slice(0, 2)), t = sq(u.slice(2, 4));
+      const mv = p.legal().find(x => (x & 63) === f && ((x >> 6) & 63) === t);
+      assert.ok(mv !== undefined, 'illegal move ' + u + ' in "' + seq + '" (' + table[seq] + ')');
+      p.make(mv);
+    }
+  }
+});
+
+test('two-player mode, board themes and hint options are in the menu', () => {
+  const html = read();
+  for (const id of ['selMode', 'chkFlip', 'selTheme', 'selHint', 'selHintMax', 'openName']) assert.ok(html.includes('id="' + id + '"'), id);
+  for (const t of ['marble', 'night', 'forest', 'rose']) assert.ok(html.includes('body[data-theme=' + t + ']'), t);
+});

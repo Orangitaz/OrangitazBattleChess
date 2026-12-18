@@ -10,7 +10,12 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#120c08;color:#f0e6d2;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{background:radial-gradient(ellipse at 50% 0%,#3a2616 0%,#1a110b 55%,#0c0705 100%);min-height:100vh;touch-action:manipulation}
+body{background:radial-gradient(ellipse at 50% 0%,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%);min-height:100vh;touch-action:manipulation}
+:root{--lt:#e6cf9f;--dk:#a9733e;--f1:#5b3a1e;--f2:#2a190c;--bg1:#3a2616;--bg2:#1a110b;--bg3:#0c0705}
+body[data-theme=marble]{--lt:#ebebf0;--dk:#8b94a8;--f1:#555b6e;--f2:#2b2f3c;--bg1:#3a3f50;--bg2:#1e212b;--bg3:#0e1016}
+body[data-theme=night]{--lt:#7385a8;--dk:#34415f;--f1:#1f2840;--f2:#0d1220;--bg1:#1c2744;--bg2:#0e1426;--bg3:#05080f}
+body[data-theme=forest]{--lt:#e2e9c4;--dk:#6c8c4c;--f1:#3b5428;--f2:#1c2a12;--bg1:#243a1c;--bg2:#12200e;--bg3:#070f05}
+body[data-theme=rose]{--lt:#f4dfe0;--dk:#b9707e;--f1:#6e3345;--f2:#341520;--bg1:#47202e;--bg2:#24101a;--bg3:#10070c}
 #app{max-width:1200px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 8px;flex-wrap:wrap}
 h1{margin:0;font-size:22px;letter-spacing:1px;color:#f5d98a;text-shadow:0 2px 6px #000}
@@ -19,10 +24,10 @@ h1{margin:0;font-size:22px;letter-spacing:1px;color:#f5d98a;text-shadow:0 2px 6p
 #status.think{background:#2b2a12;border-color:#8a7a2a}
 main{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start}
 #boardWrap{display:flex;flex-direction:column;align-items:center;gap:6px}
-#boardBox{position:relative;width:var(--bs,320px);height:var(--bs,320px);box-shadow:0 0 0 6px #5b3a1e,0 0 0 9px #2a190c,0 14px 40px rgba(0,0,0,.7);margin:6px 0}
+#boardBox{position:relative;width:var(--bs,320px);height:var(--bs,320px);box-shadow:0 0 0 6px var(--f1),0 0 0 9px var(--f2),0 14px 40px rgba(0,0,0,.7);margin:6px 0}
 #board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
 .sq{position:relative;cursor:pointer}
-.sq.lt{background:#e6cf9f}.sq.dk{background:#a9733e}
+.sq.lt{background:var(--lt)}.sq.dk{background:var(--dk)}
 .sq.last::before,.sq.sel::before,.sq.ck::before{content:"";position:absolute;inset:0}
 .sq.last::before{background:rgba(255,213,74,.38)}
 .sq.sel::before{background:rgba(80,210,120,.5)}
@@ -30,13 +35,14 @@ main{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:fle
 .sq.tg::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:rgba(20,20,20,.38)}
 .sq.cp::after{content:"";position:absolute;inset:5%;border-radius:50%;border:calc(var(--cell,40px)*.08) solid rgba(210,40,30,.7)}
 .co{position:absolute;font-size:calc(var(--cell,40px)*.2);font-weight:700;opacity:.65;pointer-events:none}
-.sq.lt .co{color:#a9733e}.sq.dk .co{color:#e6cf9f}
+.sq.lt .co{color:var(--dk)}.sq.dk .co{color:var(--lt)}
 .co.r{left:3px;top:1px}.co.f{right:3px;bottom:0}
 #pieces,#fx{position:absolute;inset:0;pointer-events:none}
 #pieces{overflow:visible}
 .spark{position:absolute;border-radius:50%;pointer-events:none}
 .fxt{position:absolute;pointer-events:none;line-height:1;z-index:40}
 .px{image-rendering:pixelated}
+#tileMoves #openName{position:absolute;left:80px;right:10px;top:10px;font-size:12px;color:#f5d98a;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;margin:0}
 #stage{position:absolute;inset:0;z-index:35;pointer-events:none;overflow:hidden;background:rgba(6,3,10,.78)}
 #stage .band{position:absolute;left:0;right:0}
 #stage .piece{z-index:5}
@@ -138,7 +144,7 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
    <div id="capBottom" class="tray"></div>
   </section>
   <section id="strip">
-   <div class="panel" id="tileMoves"><h3>Moves</h3><div id="moves"></div></div>
+   <div class="panel" id="tileMoves"><h3>Moves</h3><div id="openName"></div><div id="moves"></div></div>
    <div class="panel" id="tileHint">
     <button class="btn" id="btnHint">💡 Hint</button>
     <button class="btn sec" id="btnFix">Undo my mistake</button>
@@ -152,10 +158,19 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
 <div id="menuSheet" class="sheet">
  <div class="card menu">
   <h2>Menu</h2>
-  <label>Opponent
+  <label id="rowLevel">Opponent
    <select id="selLevel"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option><option value="insane">Insane</option></select></label>
   <label>Play as
    <select id="selColor"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select></label>
+  <label>Play against
+   <select id="selMode"><option value="cpu">The computer</option><option value="two">A friend on this phone</option></select></label>
+  <label id="rowFlip">Turn the board each move (two players) <input type="checkbox" id="chkFlip"></label>
+  <label>Board
+   <select id="selTheme"><option value="wood">Wood</option><option value="marble">Marble</option><option value="night">Night</option><option value="forest">Forest</option><option value="rose">Rose</option></select></label>
+  <label>Hint style
+   <select id="selHint"><option value="full">Full: the move and why</option><option value="gentle">Gentle: the piece and the idea</option></select></label>
+  <label>Hints per game
+   <select id="selHintMax"><option value="0">Unlimited</option><option value="5">5</option><option value="3">3</option><option value="1">1</option></select></label>
   <label>Piece style
    <select id="selStyle"><option value="retro">Retro pixel</option><option value="classic">Classic</option></select></label>
   <label>Battle animations <input type="checkbox" id="chkAnim"></label>
@@ -169,7 +184,7 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
   <label>Mark my mistakes <input type="checkbox" id="chkAnalyze"></label>
   <label>Evaluation bar <input type="checkbox" id="chkEval"></label>
   <div class="row" style="margin-top:12px"><button class="btn" id="btnNew">New game</button><button class="btn sec" id="btnStats">Stats</button><button class="btn sec" id="btnMenuClose">Close</button></div>
-  <p class="note">Opponent level changes take effect on its next move. “Play as” applies to the next new game. Insane can take a few seconds per move. Mistakes are marked ? (lost about 1.5 pawns) or ?? (3.5 or more) by comparing your move with the engine’s best; “Undo my mistake” takes the game back to just before your latest one.</p>
+  <p class="note">Opponent level changes take effect on its next move. “Play as” and “Play against” apply to the next new game. Insane can take a few seconds per move. Mistakes are marked ? (lost about 1.5 pawns) or ?? (3.5 or more) by comparing your move with the engine’s best; “Undo my mistake” takes the game back to just before your latest one.</p>
   <div id="ver" class="note"></div>
  </div>
 </div>
@@ -691,7 +706,7 @@ function pieceSVG(type,color){
   if(S.style!=='classic')return pxSVG(type,color);
   return '<svg class="pc pc'+color+'" viewBox="0 0 100 100" aria-hidden="true">'+PIECE_ART[type]+'</svg>';
 }
-var S={level:'normal',color:'w',anim:true,speed:'normal',music:false,stage:true,style:'retro',sound:true,vib:true,awake:true,evalBar:false,analyze:true};
+var S={level:'normal',color:'w',mode:'cpu',flipTurn:true,theme:'wood',hintStyle:'full',hintMax:0,anim:true,speed:'normal',music:false,stage:true,style:'retro',sound:true,vib:true,awake:true,evalBar:false,analyze:true};
 // The Android app injects AndroidBridge (vibration, keep-screen-on, exit); in a browser it does not exist.
 var bridge=function(){return typeof AndroidBridge!=='undefined'?AndroidBridge:null;};
 function vib(ms){var b=bridge();if(b&&b.vibrate&&S.vib){try{b.vibrate(ms);}catch(e){}}}
@@ -701,6 +716,7 @@ function saveS(){try{localStorage.setItem('battlechess.v1',JSON.stringify(S));}c
 
 var boardEl=$('board'),piecesEl=$('pieces'),fxEl=$('fx'),boxEl=$('boardBox'),overlay=$('overlay'),statusEl=$('status');
 var pos,moves=[],san=[],marks=[],evals=[],player=1,flipped=false,sqEls=[],pieceEls=[],CELL=40;
+var twoP=false,hintsUsed=0;
 var hint=null,thinking=false,hintBusy=false,anQueue=[],anBusy=false,anGen=0,stats=null;
 var selected=-1,lastFrom=-1,lastTo=-1,legalCache=[],busy=false,gameOver=false,token=0;
 var W={ai:null,an:null},reqId=0;
@@ -1215,6 +1231,14 @@ function updateTrays(){
   $('capBottom').innerHTML=lost(player===1?b:w,theirs);
   $('capTop').innerHTML=lost(player===1?w:b,mine);
 }
+var OPENINGS={"e2e4":"King's Pawn Game","e2e4 e7e5":"King's Pawn Game: Open Game","e2e4 e7e5 g1f3":"King's Knight Opening","e2e4 e7e5 g1f3 b8c6":"King's Knight: Normal Variation","e2e4 e7e5 g1f3 b8c6 f1c4":"Italian Game","e2e4 e7e5 g1f3 b8c6 f1c4 f8c5":"Italian Game: Giuoco Piano","e2e4 e7e5 g1f3 b8c6 f1c4 g8f6":"Italian Game: Two Knights Defense","e2e4 e7e5 g1f3 b8c6 f1b5":"Ruy Lopez","e2e4 e7e5 g1f3 b8c6 f1b5 a7a6":"Ruy Lopez: Morphy Defense","e2e4 e7e5 g1f3 b8c6 f1b5 g8f6":"Ruy Lopez: Berlin Defense","e2e4 e7e5 g1f3 b8c6 d2d4":"Scotch Game","e2e4 e7e5 g1f3 b8c6 b1c3 g8f6":"Four Knights Game","e2e4 e7e5 g1f3 g8f6":"Petrov's Defense","e2e4 e7e5 g1f3 d7d6":"Philidor Defense","e2e4 e7e5 f2f4":"King's Gambit","e2e4 e7e5 b1c3":"Vienna Game","e2e4 e7e5 f1c4":"Bishop's Opening","e2e4 e7e5 d2d4":"Center Game","e2e4 c7c5":"Sicilian Defense","e2e4 c7c5 g1f3":"Sicilian Defense: Open","e2e4 c7c5 g1f3 d7d6":"Sicilian Defense: Open, Najdorf and Dragon lines","e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6":"Sicilian Defense: Najdorf Variation","e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6":"Sicilian Defense: Dragon Variation","e2e4 c7c5 g1f3 b8c6":"Sicilian Defense: Old Sicilian","e2e4 c7c5 g1f3 e7e6":"Sicilian Defense: Paulsen and Scheveningen lines","e2e4 c7c5 c2c3":"Sicilian Defense: Alapin Variation","e2e4 c7c5 b1c3":"Sicilian Defense: Closed","e2e4 e7e6":"French Defense","e2e4 e7e6 d2d4 d7d5":"French Defense: Main Line","e2e4 e7e6 d2d4 d7d5 e4e5":"French Defense: Advance Variation","e2e4 e7e6 d2d4 d7d5 b1d2":"French Defense: Tarrasch Variation","e2e4 e7e6 d2d4 d7d5 b1c3":"French Defense: Classical and Winawer lines","e2e4 c7c6":"Caro-Kann Defense","e2e4 c7c6 d2d4 d7d5":"Caro-Kann Defense: Main Line","e2e4 c7c6 d2d4 d7d5 e4e5":"Caro-Kann Defense: Advance Variation","e2e4 d7d6":"Pirc Defense","e2e4 d7d6 d2d4 g8f6 b1c3":"Pirc Defense: Classical","e2e4 g7g6":"Modern Defense","e2e4 d7d5":"Scandinavian Defense","e2e4 g8f6":"Alekhine's Defense","d2d4":"Queen's Pawn Game","d2d4 d7d5":"Queen's Pawn Game: Closed","d2d4 d7d5 c2c4":"Queen's Gambit","d2d4 d7d5 c2c4 d5c4":"Queen's Gambit Accepted","d2d4 d7d5 c2c4 e7e6":"Queen's Gambit Declined","d2d4 d7d5 c2c4 c7c6":"Slav Defense","d2d4 d7d5 c1f4":"London System","d2d4 g8f6 c1f4":"London System","d2d4 d7d5 g1f3 g8f6 c1f4":"London System","d2d4 g8f6":"Indian Defense","d2d4 g8f6 c2c4 g7g6":"King's Indian Defense","d2d4 g8f6 c2c4 g7g6 b1c3 d7d5":"Grunfeld Defense","d2d4 g8f6 c2c4 e7e6":"Indian Defense: Normal","d2d4 g8f6 c2c4 e7e6 b1c3 f8b4":"Nimzo-Indian Defense","d2d4 g8f6 c2c4 e7e6 g1f3 b7b6":"Queen's Indian Defense","d2d4 g8f6 c2c4 c7c5 d4d5":"Benoni Defense","d2d4 g8f6 c2c4 e7e5":"Budapest Gambit","d2d4 f7f5":"Dutch Defense","c2c4":"English Opening","c2c4 e7e5":"English Opening: Reversed Sicilian","g1f3":"Zukertort Opening","g1f3 d7d5 c2c4":"Reti Opening","g1f3 d7d5 g2g3":"King's Indian Attack","f2f4":"Bird's Opening","b2b3":"Larsen's Opening","b2b4":"Polish Opening","g2g3":"King's Fianchetto Opening"};
+// the longest known opening that matches the start of the game
+function openingName(){
+  var u=[],P={5:'q',4:'r',3:'b',2:'n'};
+  for(var i=0;i<Math.min(moves.length,14);i++){var m=moves[i];u.push(sqName(m&63)+sqName((m>>6)&63)+(P[(m>>12)&7]||''));}
+  for(var n=u.length;n>=1;n--){var k=u.slice(0,n).join(' ');if(OPENINGS[k])return OPENINGS[k];}
+  return '';
+}
 function mvHtml(i){
   var mk=marks[i];
   return san[i]+(mk&&mk.m?'<b class="mk" title="Lost about '+(mk.loss/100).toFixed(1)+' pawns">'+mk.m+'</b>':'');
@@ -1222,7 +1246,7 @@ function mvHtml(i){
 function updateMoves(){
   var h='';
   for(var i=0;i<san.length;i+=2)h+='<div class="mv"><span class="n">'+(i/2+1)+'.</span><span>'+mvHtml(i)+'</span><span>'+(i+1<san.length?mvHtml(i+1):'')+'</span></div>';
-  var el=$('moves');el.innerHTML=h;el.scrollTop=el.scrollHeight;
+  var el=$('moves');el.innerHTML=h;el.scrollTop=el.scrollHeight;$('openName').textContent=openingName();
 }
 function setStatus(t,cls){statusEl.textContent=t;statusEl.className=cls||'';}
 
@@ -1274,14 +1298,15 @@ function resetWorker(){
 }
 function newGame(){
   token++;resetWorker();hideOverlay();clearSave();
-  player=S.color==='r'?(Math.random()<0.5?1:-1):(S.color==='b'?-1:1);
+  twoP=S.mode==='two';hintsUsed=0;
+  player=twoP?1:(S.color==='r'?(Math.random()<0.5?1:-1):(S.color==='b'?-1:1));
   flipped=player===-1;
   moves=[];san=[];marks=[];evals=[];hint=null;lastFrom=lastTo=-1;selected=-1;gameOver=false;busy=false;updateButtons();
   pos=new E.Pos(E.START);
   buildBoard();buildPieces();layout();
   var st=evalState();refresh();updateTrays();updateMoves();enqueue(0);renderEval();
-  if(player===-1){aiTurn(token);}
-  else setStatus('Your move (White)');
+  if(player===-1&&!twoP){aiTurn(token);}
+  else setStatus(twoP?'White to move':'Your move (White)');
   kick();
 }
 function truncateTo(n){moves.length=n;san.length=n;marks.length=n;if(evals.length>n+1)evals.length=n+1;}
@@ -1289,14 +1314,15 @@ function resumeAfterTakeback(msg){
   lastFrom=lastTo=-1;
   if(moves.length){var lm=moves[moves.length-1];lastFrom=lm&63;lastTo=(lm>>6)&63;}
   hint=null;selected=-1;
-  buildPieces();layout();evalState();refresh();updateTrays();updateMoves();saveGame();renderEval();
+  buildBoard();buildPieces();layout();evalState();refresh();updateTrays();updateMoves();saveGame();renderEval();
   enqueue(moves.length);
-  if(pos.side!==player){aiTurn(token);}else setStatus(msg||'Your move');
+  if(pos.side!==player){aiTurn(token);}else setStatus(msg||(twoP?(player===1?'White':'Black')+' to move':'Your move'));
   kick();
 }
 function undo(){
   if(busy||gameOver||!moves.length)return;
   token++;resetWorker();hideOverlay();
+  if(twoP){truncateTo(moves.length-1);rebuildPos();player=pos.side;if(S.flipTurn!==false)flipped=player===-1;resumeAfterTakeback();return;}
   truncateTo(moves.length-1);rebuildPos();
   if(pos.side!==player&&moves.length){truncateTo(moves.length-1);rebuildPos();}
   stats.takebacks++;saveStats();
@@ -1349,7 +1375,17 @@ async function play(m){
   var st=await doMove(m,tok);
   if(tok!==token||st===null)return;
   if(isEnd(st)){endGame(st);return;}
+  if(twoP){await afterTwo(tok,st);return;}
   await aiTurn(tok);
+}
+// two players on one phone: hand the move over, and turn the board to face whoever is up
+async function afterTwo(tok,st){
+  if(S.flipTurn!==false)await wait(450);
+  if(tok!==token)return;
+  player=pos.side;
+  if(S.flipTurn!==false&&flipped!==(player===-1)){flipped=player===-1;buildBoard();buildPieces();layout();}
+  busy=false;refresh();updateTrays();updateButtons();
+  setStatus((player===1?'White':'Black')+' to move'+(st==='check'?' \u2014 check!':''),st==='check'?'warn':'');
 }
 async function aiTurn(tok){
   busy=true;updateButtons();thinking=true;setStatus('Opponent is thinking…','think');
@@ -1366,12 +1402,13 @@ async function aiTurn(tok){
 }
 function endGame(st){
   gameOver=true;busy=false;updateButtons();clearSave();var msg,k;
-  if(st==='mate'){if(pos.side===player){msg='Checkmate \u2014 you lose \uD83D\uDC80';k='lose';}else{msg='Checkmate \u2014 you win! \uD83C\uDFC6';k='win';}}
+  if(twoP&&st==='mate'){msg='Checkmate \u2014 '+(pos.side===1?'Black':'White')+' wins \uD83C\uDFC6';k='win';}
+  else if(st==='mate'){if(pos.side===player){msg='Checkmate \u2014 you lose \uD83D\uDC80';k='lose';}else{msg='Checkmate \u2014 you win! \uD83C\uDFC6';k='win';}}
   else{k='draw';msg=st==='stalemate'?'Stalemate \u2014 draw':st==='fifty'?'Draw by 50-move rule':st==='rep'?'Draw by repetition':'Draw \u2014 insufficient material';}
   var res=(st==='mate')?(pos.side===player?'loss':'win'):'draw',own=0,opp=0;
   for(var q=0;q<64;q++){var pq=pos.b[q];if(pq===0)continue;if((pq>0)===(player>0))own++;else opp++;}
-  E.recordGame(stats,{result:res,level:S.level,plies:moves.length,taken:16-opp,lost:16-own});saveStats();
-  var lvr=stats.levels[S.level],lvName=S.level.charAt(0).toUpperCase()+S.level.slice(1);
+  if(!twoP){E.recordGame(stats,{result:res,level:S.level,plies:moves.length,taken:16-opp,lost:16-own});saveStats();}
+  var lvr=twoP?null:stats.levels[S.level],lvName=S.level.charAt(0).toUpperCase()+S.level.slice(1);
   var rec=lvr?'<p class="note">Your record on '+lvName+': '+lvr.w+' won · '+lvr.l+' lost · '+lvr.d+' drawn</p>':'';
   setStatus(msg);sfx(k);thinking=false;kick();
   overlay.innerHTML='<div class="card"><h2>'+msg+'</h2><div class="row"><button class="btn" id="ovNew">New game</button><button class="btn sec" id="ovClose">View board</button><button class="btn sec" id="ovStats">Stats</button></div>'+rec+'</div>';
@@ -1405,7 +1442,7 @@ function onSquare(sq){
 /* ---------- analysis: evaluation bar, mistake marks, hints ---------- */
 // evals[n] is the engine's score (centipawns, White's point of view) for the position after n plies.
 // Positions are analysed one at a time in the background, but never while the opponent is thinking.
-function analysisOn(){return S.analyze||S.evalBar;}
+function analysisOn(){return !twoP&&(S.analyze||S.evalBar);}
 function enqueue(n){
   if(!analysisOn()||evals[n]!==undefined||anQueue.indexOf(n)>=0)return;
   anQueue.push(n);
@@ -1436,7 +1473,7 @@ function scoreAt(k){
 function lastMistake(){for(var k=moves.length-1;k>=0;k--){if(marks[k]&&marks[k].m)return k;}return -1;}
 function renderEval(){
   var wrap=$('evalWrap');
-  if(!S.evalBar){wrap.style.display='none';return;}
+  if(!S.evalBar||twoP){wrap.style.display='none';return;}
   wrap.style.display='';
   var n=-1;
   for(var i=Math.min(moves.length,evals.length-1);i>=0;i--){if(evals[i]!==undefined){n=i;break;}}
@@ -1447,12 +1484,15 @@ function renderEval(){
 }
 function updateButtons(){
   var idle=!!pos&&!busy&&!gameOver&&pos.side===player;
-  $('btnHint').disabled=!idle||hintBusy;
+  var hl=S.hintMax>0?Math.max(0,S.hintMax-hintsUsed):-1;
+  $('btnHint').disabled=!idle||hintBusy||hl===0;
+  $('btnHint').textContent='\uD83D\uDCA1 Hint'+(hl>=0?' ('+hl+')':'');
   $('btnFix').disabled=!idle||lastMistake()<0;
   $('btnUndo').disabled=!pos||busy||gameOver||!moves.length;
 }
 async function doHint(){
   if(busy||gameOver||hintBusy||pos.side!==player)return;
+  if(S.hintMax>0&&hintsUsed>=S.hintMax){setStatus('No hints left this game');return;}
   var tok=token,len=moves.length;
   hintBusy=true;hint=null;updateButtons();setStatus('Looking for a good move…','think');
   var r=await run('an',{type:'analyze',start:E.START,moves:moves.slice(),depth:8,time:1500});
@@ -1460,9 +1500,14 @@ async function doHint(){
   hintBusy=false;
   if(!r||!r.move){setStatus('Your move');updateButtons();return;}
   var ex=E.explainMove(pos,r.move);
-  hint={f:r.move&63,t:(r.move>>6)&63};
-  stats.hints++;saveStats();
-  setStatus('Hint: '+ex.san+' — '+ex.why,'hint');
+  hintsUsed++;if(!twoP){stats.hints++;saveStats();}
+  if(S.hintStyle==='gentle'){
+    hint={f:r.move&63,t:-1};
+    setStatus('Hint: try your '+PNAME[Math.abs(pos.b[r.move&63])].toLowerCase()+' \u2014 '+ex.why,'hint');
+  }else{
+    hint={f:r.move&63,t:(r.move>>6)&63};
+    setStatus('Hint: '+ex.san+' — '+ex.why,'hint');
+  }
   refresh();
 }
 
@@ -1497,7 +1542,7 @@ var SAVE_KEY='battlechess.save',leaveOpen=false;
 function saveGame(){
   try{
     if(gameOver||!moves.length){localStorage.removeItem(SAVE_KEY);return;}
-    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,moves:moves,player:player}));
+    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,moves:moves,player:player,two:twoP?1:0}));
   }catch(e){}
 }
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
@@ -1514,13 +1559,14 @@ function restoreGame(){
     }
     if(!p.legal().length||p.half>=100||p.repCount()>=3||p.insufficient())return false;
     token++;resetWorker();hideOverlay();
-    pos=p;moves=d.moves.slice();san=sn;marks=sn.map(function(){return null;});evals=[];hint=null;player=d.player;flipped=player===-1;
+    pos=p;moves=d.moves.slice();san=sn;marks=sn.map(function(){return null;});evals=[];hint=null;hintsUsed=0;
+    twoP=!!d.two;player=twoP?p.side:d.player;flipped=twoP?(S.flipTurn!==false&&player===-1):player===-1;
     selected=-1;gameOver=false;busy=false;updateButtons();
     var lm=moves[moves.length-1];lastFrom=lm&63;lastTo=(lm>>6)&63;
     buildBoard();buildPieces();layout();evalState();refresh();updateTrays();updateMoves();
     enqueue(moves.length);renderEval();
     if(pos.side!==player)aiTurn(token);
-    else if(pos.inCheck())setStatus('Check! Your move.','warn');else setStatus('Your move');
+    else if(pos.inCheck())setStatus(twoP?(player===1?'White':'Black')+' to move \u2014 check!':'Check! Your move.','warn');else setStatus(twoP?(player===1?'White':'Black')+' to move':'Your move');
     kick();return true;
   }catch(e){return false;}
 }
@@ -1620,6 +1666,16 @@ $('chkAnim').onchange=function(){S.anim=this.checked;saveS();};
 $('selStyle').value=S.style==='classic'?'classic':'retro';$('chkStage').checked=S.stage!==false;
 $('selStyle').onchange=function(){S.style=this.value;saveS();if(pos&&!busy){buildPieces();layout();updateTrays();}};
 $('chkStage').onchange=function(){S.stage=this.checked;saveS();};
+$('selMode').value=S.mode==='two'?'two':'cpu';$('chkFlip').checked=S.flipTurn!==false;
+function modeRows(){var two=S.mode==='two';$('rowLevel').style.display=two?'none':'';$('rowFlip').style.display=two?'':'none';}
+$('selMode').onchange=function(){S.mode=this.value;saveS();modeRows();};
+$('chkFlip').onchange=function(){S.flipTurn=this.checked;saveS();};
+modeRows();
+$('selTheme').value=S.theme||'wood';document.body.dataset.theme=S.theme||'wood';
+$('selTheme').onchange=function(){S.theme=this.value;document.body.dataset.theme=this.value;saveS();};
+$('selHint').value=S.hintStyle==='gentle'?'gentle':'full';$('selHintMax').value=String(S.hintMax||0);
+$('selHint').onchange=function(){S.hintStyle=this.value;saveS();};
+$('selHintMax').onchange=function(){S.hintMax=+this.value;saveS();updateButtons();};
 $('chkSnd').onchange=function(){S.sound=this.checked;saveS();if(S.sound)ac();applyMusic();};
 $('chkMusic').checked=!!S.music;$('chkMusic').onchange=function(){S.music=this.checked;saveS();applyMusic();};
 $('selSpeed').value=S.speed||'normal';$('selSpeed').onchange=function(){S.speed=this.value;saveS();};

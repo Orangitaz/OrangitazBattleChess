@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
-  "notes": "Retro pixel-art pieces, big fight-scene stage and finishing moves for pawn vs queen, rook, king, bishop and knight",
+  "version": "1.5.1",
+  "notes": "White pixel pieces are easier to read: silver-blue with a dark outline and gold crowns, and a bigger pawn with a shield",
   "url": "https://github.com/Orangitaz/OrangitazBattleChess/releases/latest"
 }

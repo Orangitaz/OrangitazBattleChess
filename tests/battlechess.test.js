@@ -317,3 +317,21 @@ test('the Menu tile shows a dot when an update is available', () => {
   assert.ok(html.includes("setUpdateDot(true)") && html.includes("setUpdateDot(false)"));
   assert.ok(html.includes("battlechess-newer"));
 });
+
+test('retro pixel pieces: six 16x16 drawings using only known colour letters', () => {
+  const html = read();
+  const m = html.match(/var PX_ART=(\[\[.*?\]\]);/s);
+  assert.ok(m, 'PX_ART present');
+  const art = JSON.parse(m[1]);
+  assert.strictEqual(art.length, 6);
+  for (const rows of art) {
+    assert.strictEqual(rows.length, 16);
+    for (const r of rows) { assert.strictEqual(r.length, 16); assert.match(r, /^[.omldasge]+$/); }
+  }
+});
+
+test('menu has the piece style and big fight scene controls, and finishers exist for the featured pairings', () => {
+  const html = read();
+  for (const id of ['selStyle', 'chkStage']) assert.ok(html.includes('id="' + id + '"'), id);
+  for (const k of ["FIN['15']", "FIN['41']", "FIN['61']", "FIN['31']", "FIN['25']", "FIN['55']"]) assert.ok(html.includes(k), k);
+});

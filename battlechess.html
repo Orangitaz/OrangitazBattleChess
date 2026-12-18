@@ -36,6 +36,11 @@ main{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:fle
 #pieces{overflow:visible}
 .spark{position:absolute;border-radius:50%;pointer-events:none}
 .fxt{position:absolute;pointer-events:none;line-height:1;z-index:40}
+.px{image-rendering:pixelated}
+#stage{position:absolute;inset:0;z-index:35;pointer-events:none;overflow:hidden;background:rgba(6,3,10,.78)}
+#stage .band{position:absolute;left:0;right:0}
+#stage .piece{z-index:5}
+.bolt{position:absolute;pointer-events:none;z-index:45;background:linear-gradient(#fff,#bfe8ff 60%,#6aa0ff);box-shadow:0 0 14px #8ab8ff}
 .ring{position:absolute;border-radius:50%;border:3px solid #fff3c4;pointer-events:none;z-index:41}
 .slash{position:absolute;height:4px;border-radius:2px;pointer-events:none;z-index:42}
 .orb{position:absolute;border-radius:50%;pointer-events:none;z-index:41;background:radial-gradient(circle,#fff 0,#a8c8ff 45%,rgba(120,160,255,0) 72%)}
@@ -151,7 +156,10 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
    <select id="selLevel"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option><option value="insane">Insane</option></select></label>
   <label>Play as
    <select id="selColor"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select></label>
+  <label>Piece style
+   <select id="selStyle"><option value="retro">Retro pixel</option><option value="classic">Classic</option></select></label>
   <label>Battle animations <input type="checkbox" id="chkAnim"></label>
+  <label>Big fight scenes <input type="checkbox" id="chkStage"></label>
   <label>Sound <input type="checkbox" id="chkSnd"></label>
   <label id="rowVib" style="display:none">Vibrate on captures <input type="checkbox" id="chkVib"></label>
   <label id="rowAwake" style="display:none">Keep screen on <input type="checkbox" id="chkAwake"></label>
@@ -654,10 +662,33 @@ const PIECE_ART={
   5:'<path class="b" d="M27 72 L18 33 L33 52 L35 26 L44 50 L50 21 L56 50 L65 26 L67 52 L82 33 L73 72 Z"/><circle class="b" cx="18" cy="29" r="4.6"/><circle class="b" cx="35" cy="21" r="4.6"/><circle class="b" cx="50" cy="16" r="4.6"/><circle class="b" cx="65" cy="21" r="4.6"/><circle class="b" cx="82" cy="29" r="4.6"/><path class="d" d="M29 62 H71"/><circle class="e" cx="50" cy="55" r="2.6"/><path class="h" d="M33 58 L30 46"/>'+BASE_ART,
   6:'<path class="b" d="M31 72 C27 58 29 46 36 40 C40 37 44 36 50 36 C56 36 60 37 64 40 C71 46 73 58 69 72 Z"/><rect class="b" x="33" y="34" width="34" height="9" rx="4"/><path class="b" d="M46 6 H54 V13 H62 V21 H54 V34 H46 V21 H38 V13 H46 Z"/><path class="d" d="M36 61 H64"/><circle class="e" cx="50" cy="51" r="3"/><path class="h" d="M34 52 L32 62"/>'+BASE_ART
 };
+/* Retro pixel pieces: 16 x 16 pictures drawn with letters (o outline, m main colour, l light, d shade, a trim, s skin, g gold, e eyes) */
+var PX_ART=[["................", ".......oo.......", "......oaao......", ".....ommmmo.....", ".....olmmmmo....", ".....ossssso....", ".....osesseo....", "......ossso.....", ".....ooommooo...", "....ogommmmoao..", "....ogommlmmoao.", ".....oommmmoo...", ".....odmmmmdo...", "....oodmooomdoo.", "...odddddddddddo", "...ooooooooooooo"], ["................", ".......oo.o.....", "......olmoddo...", ".....olmmoddmo..", "....ollmmmoddmo.", "...olmmmmmmoddo.", "..osemmmmmmmodo.", ".osssmmmmmmmmdo.", ".ossssmmmmmmmdo.", ".oossmmmmmmmmdo.", "..ooommmmmmmddo.", "....ommmmmmmmdo.", "...ommmmmmmmmdo.", "..odddddddddddo.", "..oooooooooooooo", "................"], [".......gg.......", "......oggo......", ".......oo.......", "......olmo......", ".....olmmmo.....", ".....omgmmo.....", ".....ommgmo.....", ".....osesso.....", "......osso......", "....ommmmmmo....", "...ommlmmmmdo...", "...ommlmammdo...", "...ommmmaaado...", "...odmmmmmmddo..", "..oddddddddddo..", "..oooooooooooo.."], ["................", "..ooo.ooo.ooo...", "..olo.olo.omo...", "..ommmmmmmmmdo..", "...oooooooooo...", "....olmmmmdo....", "....olmmmmdo....", "....olmmooodo...", "....olmmommdo...", "....olmmommdo...", "....olmmmmmdo...", "...ommmmmmmmdo..", "..ommmmmmmmmdo..", "..oddddddddddo..", "..oooooooooooo..", "................"], ["..g...g.g...g...", ".ogo.ogogo.ogo..", ".ogoogogogoogo..", "..ogoggoggogo...", "..ogggggggggo...", "...oossssoo.....", "...osesseso.....", "....osssso......", "...ommmmmmo.....", "..ommlmmmmdo....", "..ommlmmmmdo....", ".ommmmaammmdo...", ".ommmmaammmdo...", ".odmmmmmmmmddo..", ".oddddddddddo...", ".ooooooooooo...."], ["......gg........", ".....gggg.......", "......gg........", ".....oggo.......", "....ogggggo.....", ".....oggggo.....", "....oossssoo....", "....osesseso....", "....ossssso.....", "..oaommmmmmoao..", ".oaammlmmmmdaao.", ".oaammlmmmmdaao.", ".oaammmaammmdao.", ".oaaodmmmmmdoao.", ".oddddddddddddo.", ".oooooooooooooo."]];
+var PX_PAL={
+  w:{o:'#1e1612',m:'#ece2c4',l:'#fffaeb',d:'#aa966e',a:'#466ec8',s:'#f0be96',g:'#e6be46',e:'#1e1612'},
+  b:{o:'#0c080a',m:'#564a5c',l:'#82748c',d:'#2e2634',a:'#c83232',s:'#c89678',g:'#d2aa3c',e:'#ff3c3c'}
+};
+var PX_CACHE={};
+function pxSVG(type,color){
+  var key=type+color;if(PX_CACHE[key])return PX_CACHE[key];
+  var pal=PX_PAL[color],rows=PX_ART[type-1],h='<svg class="pc px" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">';
+  for(var y=0;y<16;y++){
+    var x=0,r=rows[y];
+    while(x<16){
+      var ch=r.charAt(x);
+      if(ch==='.'||!pal[ch]){x++;continue;}
+      var x2=x;while(x2<16&&r.charAt(x2)===ch)x2++;
+      h+='<rect x="'+x+'" y="'+y+'" width="'+(x2-x)+'" height="1" fill="'+pal[ch]+'"/>';
+      x=x2;
+    }
+  }
+  return PX_CACHE[key]=h+'</svg>';
+}
 function pieceSVG(type,color){
+  if(S.style!=='classic')return pxSVG(type,color);
   return '<svg class="pc pc'+color+'" viewBox="0 0 100 100" aria-hidden="true">'+PIECE_ART[type]+'</svg>';
 }
-var S={level:'normal',color:'w',anim:true,sound:true,vib:true,awake:true,evalBar:false,analyze:true};
+var S={level:'normal',color:'w',anim:true,stage:true,style:'retro',sound:true,vib:true,awake:true,evalBar:false,analyze:true};
 // The Android app injects AndroidBridge (vibration, keep-screen-on, exit); in a browser it does not exist.
 var bridge=function(){return typeof AndroidBridge!=='undefined'?AndroidBridge:null;};
 function vib(ms){var b=bridge();if(b&&b.vibrate&&S.vib){try{b.vibrate(ms);}catch(e){}}}
@@ -830,8 +861,8 @@ function fightPlan(ap,vp){
   var tag=(ap!==6&&vv-va>=4)?PNAME[ap]+' fells the '+PNAME[vp]+'!':null;
   return {rounds:rounds,counters:counters,dmg:dmg,tag:tag,mirror:ap===vp};
 }
-async function battle(el,vEl,f,t,capSq,ap,vp){
-  var cell=CELL,A=xy(f),V=xy(capSq),Fin=xy(t),plan=fightPlan(ap,vp);
+async function battle(el,vEl,f,t,capSq,ap,vp,env){
+  var cell=CELL,A=env?env.A:xy(f),V=env?env.V:xy(capSq),Fin=env?env.Fin:xy(t),plan=fightPlan(ap,vp),fkey=ap+''+vp;
   el.style.zIndex=20;vEl.style.zIndex=5;
   var dx=V.x-A.x,dy=V.y-A.y,dist=Math.hypot(dx,dy)||1,d={x:dx/dist,y:dy/dist};
   var stop=(ap===2)?cell*0.55:cell*0.7;
@@ -846,6 +877,7 @@ async function battle(el,vEl,f,t,capSq,ap,vp){
     anim(vEl,[T(V.x,V.y),T(V.x+d.x*cell*0.12*lvl,V.y+d.y*cell*0.12*lvl,'rotate(7deg)'),T(V.x-d.x*cell*0.05,V.y-d.y*cell*0.05,'rotate(-5deg)'),T(V.x,V.y)],220);
     if(lvl>1)shake(lvl*4);
   };
+  var X={el:el,vEl:vEl,TC:TC,d:d,cell:cell,S1:S1,hit:hit,ac:ac,vc:vc,C:C,V:V,ang:ang};
   /* approach */
   if(ap===2)await anim(el,[T(A.x,A.y),T((A.x+C.x)/2,(A.y+C.y)/2-cell*0.45,'scale(1.4)'),TC(0,0,S1)],440);
   else await anim(el,[T(A.x,A.y),TC(0,0,S1)],Math.min(620,280+dist*0.3),'ease-out');
@@ -862,8 +894,9 @@ async function battle(el,vEl,f,t,capSq,ap,vp){
   for(r=0;r<plan.rounds;r++){
     var last=r===plan.rounds-1,q=w(r);
     vTarget=last?0:Math.max(.05,1-(r+1)/plan.rounds);
-    /* the attacker's blow */
-    switch(ap){
+    /* the attacker's blow (some pairings have a finishing move of their own) */
+    if(last&&FIN[fkey])await FIN[fkey](X);
+    else switch(ap){
       case 1:
         await anim(el,[TC(0,0,S1),TC(-d.x*cell*0.18,-d.y*cell*0.18,S1)],110*q);
         await anim(el,[TC(-d.x*cell*0.18,-d.y*cell*0.18,S1),TC(d.x*cell*0.3,d.y*cell*0.3,S1)],80,'ease-in');
@@ -909,11 +942,92 @@ async function battle(el,vEl,f,t,capSq,ap,vp){
   if(plan.counters===plan.rounds&&plan.dmg)setHp(aBar,1-plan.dmg);
   await wait(vp>=4?200:120);              // hit-stop on the killing blow
   vBar.remove();
-  await death(vEl,V,d,vp,vc);
+  if(FDEATH[fkey])await FDEATH[fkey](X);else await death(vEl,V,d,vp,vc);
   vEl.remove();
   await anim(el,[TC(0,0,S1),T(Fin.x,Fin.y)],170,'ease-out');
   aBar.remove();
   el.style.zIndex='';
+}
+
+
+/* ---------- finishing moves for particular pairings ---------- */
+var FIN={},FDEATH={};
+function bolt(c){
+  var e=document.createElement('i');e.className='bolt';var w=Math.max(6,CELL*0.24);
+  e.style.cssText='left:'+(c.x-w/2)+'px;top:0;width:'+w+'px;height:'+c.y+'px';fxEl.appendChild(e);
+  var a=e.animate([{opacity:0},{opacity:1},{opacity:.2},{opacity:1},{opacity:.3},{opacity:1},{opacity:0}],{duration:420});a.onfinish=function(){e.remove();};
+}
+// pawn takes queen: leaps high and drives the blade down, the queen topples over
+FIN['15']=async function(X){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;
+  await anim(el,[TC(0,0,S1),TC(-d.x*c*0.3,-c*0.95,'scale(1.7) rotate(-15deg)')],400,'ease-out');
+  await wait(110);
+  await anim(el,[TC(-d.x*c*0.3,-c*0.95,'scale(1.7) rotate(-15deg)'),TC(d.x*c*0.3,d.y*c*0.2,'scale(1.3) rotate(30deg)')],110,'ease-in');
+  X.hit(2);shake(14);slash(X.vc,X.ang+80,c*1.7,'#ffd54a');ring(X.vc,c*1.6,'#ffd54a',520);
+  await anim(el,[TC(d.x*c*0.3,d.y*c*0.2,'scale(1.3) rotate(30deg)'),TC(0,0,S1)],220);};
+FDEATH['15']=async function(X){var V=X.V,d=X.d,c=X.cell,e=X.vEl;sfx('death');sparks(X.vc,26,['#ffd54a','#fff3c4','#ffffff']);
+  await anim(e,[T(V.x,V.y),T(V.x+d.x*c*0.1,V.y+c*0.08,'rotate(22deg)'),T(V.x+d.x*c*0.35,V.y+c*0.4,'rotate(95deg)')],620,'ease-in');
+  await anim(e,[T(V.x+d.x*c*0.35,V.y+c*0.4,'rotate(95deg)'),Object.assign(T(V.x+d.x*c*0.35,V.y+c*0.4,'rotate(95deg)'),{opacity:0})],260);};
+// rook takes pawn or rook: rises up and stomps, the victim is flattened or crumbles
+FIN['41']=FIN['44']=async function(X){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;
+  await anim(el,[TC(0,0,S1),TC(d.x*c*0.35,-c*0.85,'scale(1.75)')],380,'ease-out');
+  await wait(80);
+  await anim(el,[TC(d.x*c*0.35,-c*0.85,'scale(1.75)'),TC(d.x*c*0.5,0,'scale(1.3,.8)')],100,'ease-in');
+  X.hit(2);shake(18);ring(X.vc,c*1.8,'#d9c49a',500);sparks(X.vc,14,['#b99a6a','#8b7355','#d9c49a']);
+  await anim(el,[TC(d.x*c*0.5,0,'scale(1.3,.8)'),TC(0,0,S1)],200);};
+FDEATH['41']=async function(X){var V=X.V,c=X.cell,e=X.vEl;sfx('death');
+  await anim(e,[T(V.x,V.y),Object.assign(T(V.x,V.y+c*0.42,'scale(1.5,.1)'),{opacity:.5})],200,'ease-in');
+  await anim(e,[Object.assign(T(V.x,V.y+c*0.42,'scale(1.5,.1)'),{opacity:.5}),Object.assign(T(V.x,V.y+c*0.42,'scale(1.5,.1)'),{opacity:0})],220);};
+// king takes pawn: a kick that sends it flying off the stage
+FIN['61']=async function(X){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;
+  await anim(el,[TC(0,0,S1),TC(-d.x*c*0.25,0,'scale(1.3) rotate(-16deg)')],300);
+  await anim(el,[TC(-d.x*c*0.25,0,'scale(1.3) rotate(-16deg)'),TC(d.x*c*0.4,0,'scale(1.25) rotate(14deg)')],90,'ease-in');
+  X.hit(2);await anim(el,[TC(d.x*c*0.4,0,'scale(1.25) rotate(14deg)'),TC(0,0,S1)],180);};
+FDEATH['61']=async function(X){var V=X.V,d=X.d,c=X.cell,e=X.vEl;sfx('big');
+  await anim(e,[T(V.x,V.y),Object.assign(T(V.x+d.x*c*3.2,V.y-c*1.4,'rotate(900deg) scale(.5)'),{opacity:0})],750,'ease-out');};
+// bishop takes pawn: lightning from above, the pawn burns to ash
+FIN['31']=async function(X){var el=X.el,c=X.cell,TC=X.TC,S1=X.S1;
+  await anim(el,[TC(0,0,S1),TC(0,-c*0.3,'scale(1.45) rotate(8deg)')],280);
+  bolt(X.vc);await wait(130);X.hit(2);ring(X.vc,c*1.5,'#a8c8ff',520);
+  await anim(el,[TC(0,-c*0.3,'scale(1.45) rotate(8deg)'),TC(0,0,S1)],160);};
+FDEATH['31']=async function(X){var V=X.V,c=X.cell,e=X.vEl;sfx('death');sparks(X.vc,16,['#888','#bbb','#ffffff']);
+  await anim(e,[Object.assign(T(V.x,V.y),{filter:'brightness(1)'}),Object.assign(T(V.x,V.y),{filter:'brightness(7)'}),Object.assign(T(V.x,V.y-c*0.2,'scale(.9)'),{filter:'grayscale(1) brightness(.35)',opacity:0})],650);};
+// knight takes queen: rears and leaps over her, slashing as it lands
+FIN['25']=async function(X){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;
+  await anim(el,[TC(0,0,S1),TC(d.x*c*0.5,-c*1.0,'scale(1.6) rotate(200deg)'),TC(d.x*c*1.05,0,'scale(1.2) rotate(360deg)')],520);
+  X.hit(2);shake(12);slash(X.vc,X.ang-60,c*1.7,'#ffffff');ring(X.vc,c*1.5,'#ffb347',480);
+  await anim(el,[TC(d.x*c*1.05,0,'scale(1.2) rotate(360deg)'),TC(0,0,S1)],240);};
+// queen takes queen: a whirl of blades
+FIN['55']=async function(X){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;
+  var sp=anim(el,[TC(0,0,S1+' rotate(0deg)'),TC(d.x*c*0.2,d.y*c*0.2,'scale(1.35) rotate(900deg)'),TC(0,0,S1+' rotate(900deg)')],850);
+  for(var i=0;i<3;i++){await wait(190);X.hit(i===2?2:1);slash(X.vc,X.ang+(i%2?35:-35),c*1.6,i===2?'#ffd54a':'#ffd0f0');}
+  await sp;};
+
+/* ---------- the big fight scene: the two pieces step onto a stage, fight at large size, and the winner steps back onto the board ---------- */
+async function stageFight(el,vEl,f,t,capSq,ap,vp,aCol,vCol){
+  var bs=CELL*8,SC=Math.round(bs*0.34),H=Math.round(SC*1.7),bandTop=Math.round((bs-H)/2),y0=bandTop+Math.round(SC*0.12);
+  var st=document.createElement('div');st.id='stage';
+  var band=document.createElement('div');band.className='band';
+  band.style.cssText='top:'+bandTop+'px;height:'+H+'px;background:linear-gradient(#1c1030 0,#3a2250 55%,#5a3a62 62%,#6b4a2a 62%,#4a301a 100%);border-top:3px solid #c9a24a;border-bottom:3px solid #c9a24a';
+  st.appendChild(band);
+  var mk=function(p,col,x,flip){var e=document.createElement('div');e.className='piece';e.style.width=e.style.height=SC+'px';e.innerHTML=pieceSVG(p,col);
+    if(flip&&p===2){e.firstChild.style.transform='scaleX(-1)';}
+    e.style.transform='translate('+x+'px,'+y0+'px)';st.appendChild(e);return e;};
+  var ax=Math.round(bs*0.06),vx=Math.round(bs*0.6);
+  var a=mk(ap,aCol,ax,true),v=mk(vp,vCol,vx,false);
+  boxEl.appendChild(st);
+  el.style.opacity=0;vEl.style.opacity=0;
+  var sC=CELL,sF=fxEl;
+  try{
+    await st.animate([{opacity:0},{opacity:1}],{duration:200,fill:'forwards'}).finished;
+    CELL=SC;fxEl=st;
+    await battle(a,v,0,0,0,ap,vp,{A:{x:ax,y:y0},V:{x:vx,y:y0},Fin:{x:ax,y:y0}});
+    CELL=sC;fxEl=sF;
+    await wait(180);
+    await st.animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'}).finished;
+  }catch(e){}
+  CELL=sC;fxEl=sF;
+  st.remove();vEl.remove();el.style.opacity='';
+  await slide(el,f,t,ap);
 }
 
 /* ---------- board building ---------- */
@@ -1077,7 +1191,8 @@ async function doMove(m,tok){
   var isCastle=ap===6&&Math.abs(t-f)===2,txt=notate(m),PE=pieceEls,el=PE[f];
   if(cap!==0){
     var vEl=PE[capSq];
-    if(S.anim)await battle(el,vEl,f,t,capSq,ap,Math.abs(cap));
+    if(S.anim&&S.stage!==false)await stageFight(el,vEl,f,t,capSq,ap,Math.abs(cap),p>0?'w':'b',cap>0?'w':'b');
+    else if(S.anim)await battle(el,vEl,f,t,capSq,ap,Math.abs(cap));
     else{await slide(el,f,t,ap);vEl.remove();sfx('hit');}
     PE[capSq]=null;
   }else if(isCastle){
@@ -1369,6 +1484,9 @@ $('selLevel').value=S.level;$('selColor').value=S.color;$('chkAnim').checked=S.a
 $('selLevel').onchange=function(){S.level=this.value;saveS();};
 $('selColor').onchange=function(){S.color=this.value;saveS();};
 $('chkAnim').onchange=function(){S.anim=this.checked;saveS();};
+$('selStyle').value=S.style==='classic'?'classic':'retro';$('chkStage').checked=S.stage!==false;
+$('selStyle').onchange=function(){S.style=this.value;saveS();if(pos&&!busy){buildPieces();layout();updateTrays();}};
+$('chkStage').onchange=function(){S.stage=this.checked;saveS();};
 $('chkSnd').onchange=function(){S.sound=this.checked;saveS();if(S.sound)ac();};
 $('chkVib').checked=S.vib;$('chkAwake').checked=S.awake;
 $('chkVib').onchange=function(){S.vib=this.checked;saveS();};

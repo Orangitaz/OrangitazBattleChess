@@ -160,7 +160,10 @@ h3{margin:0 0 6px;font-size:14px;color:#d9b779;text-transform:uppercase;letter-s
    <select id="selStyle"><option value="retro">Retro pixel</option><option value="classic">Classic</option></select></label>
   <label>Battle animations <input type="checkbox" id="chkAnim"></label>
   <label>Big fight scenes <input type="checkbox" id="chkStage"></label>
+  <label>Fight speed
+   <select id="selSpeed"><option value="fast">Fast</option><option value="normal">Normal</option><option value="full">Full</option></select></label>
   <label>Sound <input type="checkbox" id="chkSnd"></label>
+  <label>Music <input type="checkbox" id="chkMusic"></label>
   <label id="rowVib" style="display:none">Vibrate on captures <input type="checkbox" id="chkVib"></label>
   <label id="rowAwake" style="display:none">Keep screen on <input type="checkbox" id="chkAwake"></label>
   <label>Mark my mistakes <input type="checkbox" id="chkAnalyze"></label>
@@ -688,7 +691,7 @@ function pieceSVG(type,color){
   if(S.style!=='classic')return pxSVG(type,color);
   return '<svg class="pc pc'+color+'" viewBox="0 0 100 100" aria-hidden="true">'+PIECE_ART[type]+'</svg>';
 }
-var S={level:'normal',color:'w',anim:true,stage:true,style:'retro',sound:true,vib:true,awake:true,evalBar:false,analyze:true};
+var S={level:'normal',color:'w',anim:true,speed:'normal',music:false,stage:true,style:'retro',sound:true,vib:true,awake:true,evalBar:false,analyze:true};
 // The Android app injects AndroidBridge (vibration, keep-screen-on, exit); in a browser it does not exist.
 var bridge=function(){return typeof AndroidBridge!=='undefined'?AndroidBridge:null;};
 function vib(ms){var b=bridge();if(b&&b.vibrate&&S.vib){try{b.vibrate(ms);}catch(e){}}}
@@ -703,14 +706,22 @@ var selected=-1,lastFrom=-1,lastTo=-1,legalCache=[],busy=false,gameOver=false,to
 var W={ai:null,an:null},reqId=0;
 
 /* ---------- helpers ---------- */
-var wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
+var FK=1,fighting=false;   // FK scales every fight timing: 1 normal, smaller is faster (tap to skip sets it very small)
+var WAITS=[];
+var wait=function(ms){return new Promise(function(r){var h={r:r};h.t=setTimeout(function(){var i=WAITS.indexOf(h);if(i>=0)WAITS.splice(i,1);r();},ms*FK);WAITS.push(h);});};
+// tap during a fight: finish everything now (running animations are sped up, pending pauses end)
+function skipFight(){
+  FK=0.03;
+  WAITS.splice(0).forEach(function(h){clearTimeout(h.t);h.r();});
+  try{document.getAnimations().forEach(function(a){try{a.updatePlaybackRate(40);}catch(e){}});}catch(e){}
+}
 var sqName=E.sqName,notateOn=E.notateOn;
 function xy(sq){var c=sq&7,r=sq>>3;return flipped?{x:(7-c)*CELL,y:(7-r)*CELL}:{x:c*CELL,y:r*CELL};}
 function T(x,y,ex){return {transform:'translate('+x+'px,'+y+'px) '+(ex||'')};}
 function anim(el,frames,dur,easing){
   return new Promise(function(res){
     var a;
-    try{a=el.animate(frames,{duration:dur,easing:easing||'ease-in-out',fill:'forwards'});}catch(e){res();return;}
+    try{a=el.animate(frames,{duration:Math.max(1,dur*FK),easing:easing||'ease-in-out',fill:'forwards'});}catch(e){res();return;}
     var done=function(){var last=frames[frames.length-1];if(last.transform)el.style.transform=last.transform;try{a.cancel();}catch(e){}res();};
     a.onfinish=done;a.oncancel=function(){res();};
   });
@@ -732,7 +743,7 @@ function noise(dur,vol,freq,delay){
   var s=a.createBufferSource();s.buffer=buf;var fl=a.createBiquadFilter();fl.type='bandpass';fl.frequency.value=freq;
   var g=a.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(a.destination);s.start(a.currentTime+(delay||0));
 }
-function sfx(k){
+function sfx(k,pc){
   if(k==='hit')vib(25);else if(k==='big')vib(70);else if(k==='check')vib(30);
   if(!S.sound)return;
   switch(k){
@@ -746,6 +757,47 @@ function sfx(k){
     case 'lose':[392,330,262,196].forEach(function(f,i){tone(f,f,0.3,'sawtooth',0.08,i*0.15);});break;
     case 'draw':tone(440,440,0.3,'triangle',0.12);tone(440,440,0.3,'triangle',0.12,0.3);break;
   }
+  if(pc&&(k==='hit'||k==='big'))pieceVoice(pc);
+  if(pc&&k==='death')deathVoice(pc);
+}
+// every kind of piece has its own voice when it strikes and when it falls
+function pieceVoice(p){
+  switch(p){
+    case 1:tone(1100,700,0.07,'square',0.05);tone(1500,900,0.05,'square',0.03,0.04);break;                     // pawn: ting of a blade
+    case 2:tone(520,980,0.16,'sawtooth',0.05);tone(980,480,0.22,'sawtooth',0.05,0.14);noise(0.08,0.3,1800,0.3);break; // knight: whinny, hooves
+    case 3:tone(1300,280,0.26,'sine',0.1);tone(1800,500,0.2,'triangle',0.05,0.04);break;                          // bishop: magic zap
+    case 4:noise(0.4,0.9,260);tone(70,38,0.34,'sine',0.28);break;                                                // rook: stone crash
+    case 5:[1046,1318,1568,2093].forEach(function(f,i){tone(f,f*1.02,0.14,'triangle',0.07,i*0.05);});break;        // queen: bright chime
+    case 6:tone(110,88,0.45,'sawtooth',0.12);tone(165,130,0.4,'square',0.04,0.02);break;                         // king: deep horn
+  }
+}
+function deathVoice(p){
+  switch(p){
+    case 1:tone(200,70,0.18,'square',0.08);break;
+    case 2:tone(900,200,0.5,'sawtooth',0.06);break;
+    case 3:noise(0.4,0.4,5000);tone(800,100,0.4,'sine',0.06);break;
+    case 4:noise(0.7,0.7,200);tone(60,30,0.6,'sine',0.2);break;
+    case 5:[2093,1568,1175,784,523].forEach(function(f,i){tone(f,f*0.9,0.2,'triangle',0.07,i*0.09);});break;
+  }
+}
+/* ---------- background music: a short looping chiptune, off by default ---------- */
+var MUS={on:false,timer:null,next:0,step:0};
+var MEL=[69,0,72,0,76,0,72,0,74,0,77,0,74,0,72,0,69,0,72,0,76,0,79,0,77,0,76,0,74,0,72,0];
+var BAS=[45,45,45,45,50,50,50,50,43,43,43,43,45,45,45,45];
+function mhz(n){return 440*Math.pow(2,(n-69)/12);}
+function musicTick(){
+  var a=AC;if(!a||!MUS.on||document.hidden)return;
+  while(MUS.next<a.currentTime+0.5){
+    var i=MUS.step%MEL.length,t=MUS.next-a.currentTime;
+    if(MEL[i])tone(mhz(MEL[i]),mhz(MEL[i]),0.16,'square',0.018,Math.max(0,t));
+    if(i%2===0)tone(mhz(BAS[(i>>1)%BAS.length]),mhz(BAS[(i>>1)%BAS.length]),0.2,'triangle',0.04,Math.max(0,t));
+    MUS.next+=0.2;MUS.step++;
+  }
+}
+function applyMusic(){
+  var want=S.music&&S.sound;
+  if(want&&!MUS.on){var a=ac();if(!a)return;MUS.on=true;MUS.next=a.currentTime+0.1;MUS.step=0;MUS.timer=setInterval(musicTick,200);}
+  else if(!want&&MUS.on){MUS.on=false;clearInterval(MUS.timer);}
 }
 
 /* ---------- effects ---------- */
@@ -788,7 +840,7 @@ async function slide(el,f,t,ap){
   el.style.zIndex='';sfx('move');
 }
 async function death(vEl,V,d,vp,vc){
-  var cell=CELL;sfx('death');
+  var cell=CELL;sfx('death',vp);
   var o=function(fr,op,extra){var r=Object.assign({},fr,{opacity:op});if(extra)Object.assign(r,extra);return r;};
   switch(vp){
     case 1:
@@ -871,7 +923,7 @@ async function battle(el,vEl,f,t,capSq,ap,vp,env){
   var vc={x:V.x+cell/2,y:V.y+cell/2},ac={x:C.x+cell/2,y:C.y+cell/2};
   var ang=Math.atan2(d.y,d.x)*57.3,vBar=null,aBar=null,vTarget=1;
   var hit=function(lvl){
-    sfx(lvl>1?'big':'hit');sparks(vc,lvl>1?22:10);
+    sfx(lvl>1?'big':'hit',ap);sparks(vc,lvl>1?22:10);
     ring(vc,cell*(lvl>1?1.3:0.8),lvl>1?'#ffb347':'#fff3c4');slash(vc,ang+(Math.random()<.5?55:-55),cell*(lvl>1?1.5:1),'#fff');
     setHp(vBar,vTarget);
     anim(vEl,[T(V.x,V.y),T(V.x+d.x*cell*0.12*lvl,V.y+d.y*cell*0.12*lvl,'rotate(7deg)'),T(V.x-d.x*cell*0.05,V.y-d.y*cell*0.05,'rotate(-5deg)'),T(V.x,V.y)],220);
@@ -1002,6 +1054,76 @@ FIN['55']=async function(X){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;
   for(var i=0;i<3;i++){await wait(190);X.hit(i===2?2:1);slash(X.vc,X.ang+(i%2?35:-35),c*1.6,i===2?'#ffd54a':'#ffd0f0');}
   await sp;};
 
+/* ---------- a finishing move for every remaining pairing: an attack move + a way of dying, each in its own colour ---------- */
+var PCOL={1:'#ffd54a',2:'#ffb347',3:'#a8c8ff',4:'#d9c49a',5:'#ffd0f0',6:'#ff7a6a'};
+var ATK={
+  dash:async function(X,o){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;                       // back up, then rush clean through
+    await anim(el,[TC(0,0,S1),TC(-d.x*c*0.35,0,'scale(1.2) rotate(-10deg)')],240);
+    await anim(el,[TC(-d.x*c*0.35,0,'scale(1.2) rotate(-10deg)'),TC(d.x*c*0.7,0,'scale(1.3) rotate(12deg)')],110,'ease-in');
+    X.hit(2);slash(X.vc,X.ang,c*1.8,o);await anim(el,[TC(d.x*c*0.7,0,'scale(1.3) rotate(12deg)'),TC(0,0,S1)],240);},
+  leap:async function(X,o){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;                         // jump high and come down on the target
+    await anim(el,[TC(0,0,S1),TC(d.x*c*0.3,-c*0.8,'scale(1.6) rotate(-180deg)'),TC(d.x*c*0.5,0,'scale(1.25) rotate(-360deg)')],480);
+    X.hit(2);ring(X.vc,c*1.4,o,460);slash(X.vc,X.ang+70,c*1.5,o);await anim(el,[TC(d.x*c*0.5,0,'scale(1.25)'),TC(0,0,S1)],200);},
+  uppercut:async function(X,o){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;                       // crouch, then burst upward
+    await anim(el,[TC(0,0,S1),TC(0,c*0.12,'scale(1.2,.8)')],220);
+    await anim(el,[TC(0,c*0.12,'scale(1.2,.8)'),TC(d.x*c*0.3,-c*0.5,'scale(1.45,1.5) rotate(-10deg)')],110,'ease-out');
+    X.hit(2);slash(X.vc,X.ang-80,c*1.6,o);ring(X.vc,c*1.3,o,420);await anim(el,[TC(d.x*c*0.3,-c*0.5,'scale(1.45)'),TC(0,0,S1)],230);},
+  smash:async function(X,o){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;                         // overhead hammer blow
+    await anim(el,[TC(0,0,S1),TC(-d.x*c*0.1,-c*0.55,'scale(1.55) rotate(-14deg)')],340);
+    await wait(70);await anim(el,[TC(-d.x*c*0.1,-c*0.55,'scale(1.55)'),TC(d.x*c*0.35,c*0.05,'scale(1.25) rotate(10deg)')],100,'ease-in');
+    X.hit(2);shake(16);ring(X.vc,c*1.6,o,500);await anim(el,[TC(d.x*c*0.35,c*0.05,'scale(1.25)'),TC(0,0,S1)],220);},
+  slam:async function(X,o){return FIN['41'](X);},
+  whirl:async function(X,o){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;
+    var sp=anim(el,[TC(0,0,S1+' rotate(0deg)'),TC(d.x*c*0.2,0,'scale(1.35) rotate(720deg)'),TC(0,0,S1+' rotate(720deg)')],700);
+    await wait(170);X.hit(1);slash(X.vc,X.ang+35,c*1.5,o);await wait(170);X.hit(1);slash(X.vc,X.ang-35,c*1.5,o);await wait(170);X.hit(2);ring(X.vc,c*1.5,o,450);await sp;},
+  bolt:async function(X,o){return FIN['31'](X);},
+  orb2:async function(X,o){var el=X.el,c=X.cell,TC=X.TC,S1=X.S1;                                 // volley of three glowing orbs
+    await anim(el,[TC(0,0,S1),TC(0,-c*0.25,'scale(1.4) rotate(8deg)')],260);
+    for(var i=0;i<3;i++){await orb({x:X.ac.x,y:X.ac.y-c*0.3},{x:X.vc.x,y:X.vc.y+(i-1)*c*0.18},c*0.45,170);X.hit(i===2?2:1);ring(X.vc,c*1.1,o,360);}
+    await anim(el,[TC(0,-c*0.25,'scale(1.4)'),TC(0,0,S1)],160);},
+  beam:async function(X,o){var el=X.el,c=X.cell,TC=X.TC,S1=X.S1;                                  // a held beam of light
+    await anim(el,[TC(0,0,S1),TC(0,-c*0.2,'scale(1.35)')],240);
+    var e=document.createElement('i');e.className='bolt';var len=Math.hypot(X.vc.x-X.ac.x,X.vc.y-X.ac.y),h=Math.max(8,c*0.22);
+    e.style.cssText='left:'+X.ac.x+'px;top:'+(X.ac.y-h/2)+'px;width:'+len+'px;height:'+h+'px;transform-origin:left center;transform:rotate('+X.ang+'deg);background:linear-gradient(90deg,#fff,'+o+')';
+    fxEl.appendChild(e);sfx('big',3);var a=e.animate([{opacity:0},{opacity:1},{opacity:.6},{opacity:1},{opacity:0}],{duration:560});a.onfinish=function(){e.remove();};
+    await wait(120);X.hit(1);await wait(150);X.hit(1);await wait(150);X.hit(2);ring(X.vc,c*1.6,o,500);
+    await anim(el,[TC(0,-c*0.2,'scale(1.35)'),TC(0,0,S1)],160);},
+  throw:async function(X,o){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1,V=X.V;                  // grab it and hurl it into the ground
+    await anim(el,[TC(0,0,S1),TC(d.x*c*0.3,0,'scale(1.3)')],160);
+    await Promise.all([anim(el,[TC(d.x*c*0.3,0,'scale(1.3)'),TC(d.x*c*0.1,-c*0.4,'scale(1.5) rotate(-12deg)')],300),
+                       anim(X.vEl,[T(V.x,V.y),T(V.x-d.x*c*0.25,V.y-c*1.1,'rotate(-200deg) scale(1.1)')],300,'ease-out')]);
+    await anim(X.vEl,[T(V.x-d.x*c*0.25,V.y-c*1.1,'rotate(-200deg) scale(1.1)'),T(V.x,V.y,'rotate(-360deg)')],160,'ease-in');
+    X.hit(2);shake(14);ring(X.vc,c*1.5,o,460);await anim(el,[TC(d.x*c*0.1,-c*0.4,'scale(1.5)'),TC(0,0,S1)],200);},
+  joust:async function(X,o){var el=X.el,d=X.d,c=X.cell,TC=X.TC,S1=X.S1;                         // gallop back, lower the lance, charge
+    await anim(el,[TC(0,0,S1),TC(-d.x*c*0.45,0,'scale(1.2) rotate(-16deg)')],360);
+    await wait(100);await anim(el,[TC(-d.x*c*0.45,0,'scale(1.2) rotate(-16deg)'),TC(d.x*c*0.75,0,'scale(1.25) rotate(10deg)')],140,'ease-in');
+    X.hit(2);slash(X.vc,X.ang,c*2,o);shake(12);await anim(el,[TC(d.x*c*0.75,0,'scale(1.25)'),TC(0,0,S1)],260);}
+};
+var DTH={
+  topple:async function(X,o){var V=X.V,d=X.d,c=X.cell,e=X.vEl;sparks(X.vc,12,[o,'#ffffff']);
+    await anim(e,[T(V.x,V.y),T(V.x+d.x*c*0.3,V.y+c*0.35,'rotate(90deg)')],480,'ease-in');
+    await anim(e,[T(V.x+d.x*c*0.3,V.y+c*0.35,'rotate(90deg)'),Object.assign(T(V.x+d.x*c*0.3,V.y+c*0.35,'rotate(90deg)'),{opacity:0})],240);},
+  shatter:async function(X,o){var V=X.V,c=X.cell,e=X.vEl;sparks(X.vc,24,[o,'#8b7355','#ffffff']);ring(X.vc,c*1.2,o,400);
+    await anim(e,[T(V.x,V.y),T(V.x-5,V.y),T(V.x+5,V.y),Object.assign(T(V.x,V.y+c*0.3,'scale(1.3,.1)'),{opacity:0})],520,'ease-in');},
+  ash:async function(X,o){var V=X.V,c=X.cell,e=X.vEl;sparks(X.vc,16,['#888','#bbb','#ffffff']);
+    await anim(e,[Object.assign(T(V.x,V.y),{filter:'brightness(1)'}),Object.assign(T(V.x,V.y),{filter:'brightness(6)'}),Object.assign(T(V.x,V.y-c*0.25,'scale(.9)'),{filter:'grayscale(1) brightness(.35)',opacity:0})],620);},
+  launch:async function(X,o){var V=X.V,d=X.d,c=X.cell,e=X.vEl;sfx('big');
+    await anim(e,[T(V.x,V.y),Object.assign(T(V.x+d.x*c*1.8,V.y-c*1.3,'rotate(720deg) scale(.5)'),{opacity:0})],700,'ease-out');},
+  vanish:async function(X,o){var V=X.V,c=X.cell,e=X.vEl;ring(X.vc,c*1.6,o,600);sparks(X.vc,18,[o,'#ffffff']);
+    await anim(e,[Object.assign(T(V.x,V.y),{filter:'blur(0px)'}),Object.assign(T(V.x,V.y-c*0.5,'scale(1.5)'),{filter:'blur(9px) brightness(3)',opacity:0})],620);},
+  sink:async function(X,o){var V=X.V,c=X.cell,e=X.vEl;sparks(X.vc,10,['#8b7355','#6b5a40']);
+    await anim(e,[Object.assign(T(V.x,V.y),{filter:'grayscale(0)'}),Object.assign(T(V.x,V.y+c*0.45,'scale(1,.05)'),{filter:'grayscale(1) brightness(.5)',opacity:0})],700,'ease-in');},
+  explode:async function(X,o){var V=X.V,c=X.cell,e=X.vEl;ring(X.vc,c*2,o,600);ring(X.vc,c*1.3,'#ffffff',450);sparks(X.vc,30,[o,'#ffe680','#ffffff']);shake(10);
+    await anim(e,[Object.assign(T(V.x,V.y),{filter:'brightness(1)'}),Object.assign(T(V.x,V.y,'scale(1.6)'),{filter:'brightness(6)',opacity:0})],480);}
+};
+function addFin(key,atk,dth){var o=PCOL[+key.charAt(0)];FIN[key]=function(X){return ATK[atk](X,o);};FDEATH[key]=function(X){return DTH[dth](X,o);};}
+addFin('11','dash','topple');addFin('12','leap','launch');addFin('13','uppercut','vanish');addFin('14','leap','shatter');
+addFin('21','dash','launch');addFin('22','joust','launch');addFin('23','leap','vanish');addFin('24','dash','shatter');
+addFin('32','beam','sink');addFin('33','beam','vanish');addFin('34','bolt','shatter');addFin('35','orb2','explode');
+addFin('42','throw','launch');addFin('43','smash','shatter');addFin('45','slam','explode');
+addFin('51','uppercut','vanish');addFin('52','whirl','launch');addFin('53','whirl','vanish');addFin('54','whirl','shatter');
+addFin('62','smash','launch');addFin('63','uppercut','vanish');addFin('64','slam','shatter');addFin('65','smash','topple');
+
 /* ---------- the big fight scene: the two pieces step onto a stage, fight at large size, and the winner steps back onto the board ---------- */
 async function stageFight(el,vEl,f,t,capSq,ap,vp,aCol,vCol){
   var bs=CELL*8,SC=Math.round(bs*0.34),H=Math.round(SC*1.7),bandTop=Math.round((bs-H)/2),y0=bandTop+Math.round(SC*0.12);
@@ -1022,8 +1144,8 @@ async function stageFight(el,vEl,f,t,capSq,ap,vp,aCol,vCol){
     CELL=SC;fxEl=st;
     await battle(a,v,0,0,0,ap,vp,{A:{x:ax,y:y0},V:{x:vx,y:y0},Fin:{x:ax,y:y0}});
     CELL=sC;fxEl=sF;
-    await wait(180);
-    await st.animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'}).finished;
+    await wait(120);
+    await st.animate([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'}).finished;
   }catch(e){}
   CELL=sC;fxEl=sF;
   st.remove();vEl.remove();el.style.opacity='';
@@ -1059,6 +1181,12 @@ function buildPieces(){
   piecesEl.innerHTML='';pieceEls=new Array(64).fill(null);
   for(var s=0;s<64;s++)if(pos.b[s]!==0)pieceEls[s]=mkPiece(pos.b[s],s);
 }
+
+// test hook, only when the page is opened with #fighttest: plays one fight between two pieces on the board
+if(/[#&]fighttest/.test(location.hash))window.__bc={fight:async function(ap,vp,stage){
+  var a=mkPiece(ap,52),v=mkPiece(-vp,36);S.anim=true;S.stage=stage!==false;FK=window.__fk||0.4;fighting=true;
+  try{if(S.stage)await stageFight(a,v,52,36,36,ap,vp,'w','b');else await battle(a,v,52,36,36,ap,vp);}finally{FK=1;fighting=false;a.remove();v.remove();}
+}};
 function refresh(){
   var tg={},cp={},i;
   if(selected>=0)for(i=0;i<legalCache.length;i++){
@@ -1191,8 +1319,13 @@ async function doMove(m,tok){
   var isCastle=ap===6&&Math.abs(t-f)===2,txt=notate(m),PE=pieceEls,el=PE[f];
   if(cap!==0){
     var vEl=PE[capSq];
-    if(S.anim&&S.stage!==false)await stageFight(el,vEl,f,t,capSq,ap,Math.abs(cap),p>0?'w':'b',cap>0?'w':'b');
-    else if(S.anim)await battle(el,vEl,f,t,capSq,ap,Math.abs(cap));
+    if(S.anim){
+      FK=(S.speed==='fast'?0.2:(S.speed==='full'?0.85:0.5))*({1:0.65,2:0.85,3:0.85,4:0.9,5:0.8}[Math.abs(cap)]||1);fighting=true;
+      try{
+        if(S.stage!==false)await stageFight(el,vEl,f,t,capSq,ap,Math.abs(cap),p>0?'w':'b',cap>0?'w':'b');
+        else await battle(el,vEl,f,t,capSq,ap,Math.abs(cap));
+      }finally{FK=1;fighting=false;}
+    }
     else{await slide(el,f,t,ap);vEl.remove();sfx('hit');}
     PE[capSq]=null;
   }else if(isCastle){
@@ -1487,7 +1620,11 @@ $('chkAnim').onchange=function(){S.anim=this.checked;saveS();};
 $('selStyle').value=S.style==='classic'?'classic':'retro';$('chkStage').checked=S.stage!==false;
 $('selStyle').onchange=function(){S.style=this.value;saveS();if(pos&&!busy){buildPieces();layout();updateTrays();}};
 $('chkStage').onchange=function(){S.stage=this.checked;saveS();};
-$('chkSnd').onchange=function(){S.sound=this.checked;saveS();if(S.sound)ac();};
+$('chkSnd').onchange=function(){S.sound=this.checked;saveS();if(S.sound)ac();applyMusic();};
+$('chkMusic').checked=!!S.music;$('chkMusic').onchange=function(){S.music=this.checked;saveS();applyMusic();};
+$('selSpeed').value=S.speed||'normal';$('selSpeed').onchange=function(){S.speed=this.value;saveS();};
+// tap during a fight to skip ahead
+document.addEventListener('pointerdown',function(){if(fighting)skipFight();if(S.music&&!MUS.on)applyMusic();},true);
 $('chkVib').checked=S.vib;$('chkAwake').checked=S.awake;
 $('chkVib').onchange=function(){S.vib=this.checked;saveS();};
 $('chkAwake').onchange=function(){S.awake=this.checked;saveS();applyAwake();};

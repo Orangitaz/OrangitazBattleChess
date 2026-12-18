@@ -335,3 +335,13 @@ test('menu has the piece style and big fight scene controls, and finishers exist
   for (const id of ['selStyle', 'chkStage']) assert.ok(html.includes('id="' + id + '"'), id);
   for (const k of ["FIN['15']", "FIN['41']", "FIN['61']", "FIN['31']", "FIN['25']", "FIN['55']"]) assert.ok(html.includes(k), k);
 });
+
+test('every attacker/victim pairing has its own finishing move, and fight speed, skip and music are wired up', () => {
+  const html = read();
+  for (let a = 1; a <= 6; a++) for (let v = 1; v <= 5; v++) {
+    const k = '' + a + v;
+    assert.ok(html.includes("FIN['" + k + "']") || html.includes("addFin('" + k + "'") || html.includes("||FIN['" + k + "']") || html.includes("FIN['41']=FIN['" + k + "']"), 'finisher ' + k);
+  }
+  for (const id of ['selSpeed', 'chkMusic']) assert.ok(html.includes('id="' + id + '"'), id);
+  assert.ok(html.includes('function skipFight'));
+});

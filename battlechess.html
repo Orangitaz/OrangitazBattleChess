@@ -744,10 +744,15 @@ var PX_PAL={
   w:{o:'#0e1634',m:'#a0bae8',l:'#ecf4ff',d:'#5672b0',a:'#2846aa',s:'#f6ccaa',g:'#f4c842',e:'#0e1634'},
   b:{o:'#0c080a',m:'#564a5c',l:'#82748c',d:'#2e2634',a:'#c83232',s:'#c89678',g:'#d2aa3c',e:'#ff3c3c'}
 };
+var PX_FRAMES={"atk":{"1":["................",".......aa.......",".....ooaaoo.....","....ommlmmmo....","....ommmmmdo....","....osessseo....",".....ossso......",".ooooommmmmoooo.","ogggoommmmmsollo","ogaggommmmmoooo.","ogaaggommmdo....",".ogggoommmdo....","..oooodmmdoo....","...oodmmmmdoo...","..odddddddddddo.","..oooooooooooo.."],"2":[".......oo.o.....","......olmoddo...",".....olmmoddmo..","....ollmmmoddmo.","...olmmmmmmoddo.","..osemmmmmmmodo.",".osssmmmmmmmmdo.",".osossmmmmmmmdo.",".oooommmmmmmmdo.",".oossmmmmmmmmdo.","..ooommmmmmmddo.","....ommmmmmmmdo.","...ommmmmmmmmdo.","..odddddddddddo.","..oooooooooooooo","................"]},"idle2":{"1":["................","................",".......aa.......",".....ooaaoo.....","....ommlmmmo....","....ommmmmmdo...","....osessseo....",".....ossso......","...ooommmmooo...","..ommoggggommo..","..omoggaaggomdo.","..omogaaaagomdo.","....oodggdoo....","...oodmmmmdoo...","..odddddddddddo.","..ooooooooooooo."],"2":["................","................",".......oo.o.....","......olmoddo...",".....olmmoddmo..","....ollmmmoddmo.","...olmmmmmmoddo.","..osemmmmmmmodo.",".osssmmmmmmmmdo.",".ossssmmmmmmmdo.",".oossmmmmmmmmdo.","..ooommmmmmmddo.","...ommmmmmmmmdo.","..odddddddddddo.","..oooooooooooooo","................"],"3":["................",".......gg.......","......oggo......",".......oo.......","......olmo......",".....olmmmo.....",".....omgmmo.....",".....ommgmo.....",".....osesso.....","......osso......","....ommmmmmo....","...ommlmmmmdo...","...ommmmaaado...","...odmmmmmmddo..","..oddddddddddo..","..oooooooooooo.."],"4":["................","................","..ooo.ooo.ooo...","..olo.olo.omo...","..ommmmmmmmmdo..","...oooooooooo...","....olmmmmdo....","....olmmmmdo....","....olmmooodo...","....olmmommdo...","....olmmommdo...","....olmmmmmdo...","..ommmmmmmmmdo..","..oddddddddddo..","..oooooooooooo..","................"],"5":["................","..g...g.g...g...",".ogo.ogogo.ogo..",".ogoogogogoogo..","..ogoggoggogo...","..ogggggggggo...","...oossssoo.....","...osesseso.....","....osssso......","...ommmmmmo.....","..ommlmmmmdo....","..ommlmmmmdo....",".ommmmaammmdo...",".odmmmmmmmmddo..",".oddddddddddo...",".ooooooooooo...."],"6":["................","......gg........",".....gggg.......","......gg........",".....oggo.......","....ogggggo.....",".....oggggo.....","....oossssoo....","....osesseso....","....ossssso.....","..oaommmmmmoao..",".oaammlmmmmdaao.",".oaammmaammmdao.",".oaaodmmmmmdoao.",".oddddddddddddo.",".oooooooooooooo."]}};   // extra poses: atk (pawn, knight), idle2 (a breathing frame for every piece); 'hurt' is the same drawing tinted red
+PX_PAL.hurt={o:'#280a0a',m:'#ff9682',l:'#ffd7cd',d:'#be463c',a:'#ffffff',s:'#ffc8be',g:'#ffe6c8',e:'#ffffff'};
 var PX_CACHE={};
-function pxSVG(type,color){
-  var key=type+color;if(PX_CACHE[key])return PX_CACHE[key];
-  var pal=PX_PAL[color],rows=PX_ART[type-1],h='<svg class="pc px" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">';
+function pxSVG(type,color,frame){
+  var key=type+color+(frame||'');if(PX_CACHE[key])return PX_CACHE[key];
+  var pal=frame==='hurt'?PX_PAL.hurt:PX_PAL[color],rows=PX_ART[type-1];
+  if(frame==='atk'&&PX_FRAMES.atk[type])rows=PX_FRAMES.atk[type];
+  else if(frame==='idle2')rows=PX_FRAMES.idle2[type];
+  var h='<svg class="pc px" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">';
   for(var y=0;y<16;y++){
     var x=0,r=rows[y];
     while(x<16){
@@ -760,8 +765,8 @@ function pxSVG(type,color){
   }
   return PX_CACHE[key]=h+'</svg>';
 }
-function pieceSVG(type,color){
-  if(S.style!=='classic')return pxSVG(type,color);
+function pieceSVG(type,color,frame){
+  if(S.style!=='classic')return pxSVG(type,color,frame);
   return '<svg class="pc pc'+color+'" viewBox="0 0 100 100" aria-hidden="true">'+PIECE_ART[type]+'</svg>';
 }
 var S={level:'normal',color:'w',mode:'cpu',flipTurn:true,theme:'wood',hintStyle:'full',hintMax:0,anim:true,speed:'normal',music:false,stage:true,style:'retro',sound:true,vib:true,awake:true,evalBar:false,analyze:true};
@@ -1000,6 +1005,7 @@ async function battle(el,vEl,f,t,capSq,ap,vp,env){
     sfx(lvl>1?'big':'hit',ap);sparks(vc,lvl>1?22:10);
     ring(vc,cell*(lvl>1?1.3:0.8),lvl>1?'#ffb347':'#fff3c4');slash(vc,ang+(Math.random()<.5?55:-55),cell*(lvl>1?1.5:1),'#fff');
     setHp(vBar,vTarget);
+    if(env&&env.pose){env.pose(vEl,'hurt',lvl>1?1200:280);env.pose(el,'atk',320);}
     anim(vEl,[T(V.x,V.y),T(V.x+d.x*cell*0.12*lvl,V.y+d.y*cell*0.12*lvl,'rotate(7deg)'),T(V.x-d.x*cell*0.05,V.y-d.y*cell*0.05,'rotate(-5deg)'),T(V.x,V.y)],220);
     if(lvl>1)shake(lvl*4);
   };
@@ -1060,6 +1066,7 @@ async function battle(el,vEl,f,t,capSq,ap,vp,env){
       await anim(vEl,[T(V.x,V.y),T(V.x-d.x*cell*0.24,V.y-d.y*cell*0.24-(vp===2?cell*0.12:0),CTR[vp])],110,'ease-in');
       sfx('hit');sparks(ac,8,['#ff9a8a','#ffd54a','#ffffff']);ring(ac,cell*0.8,'#ff9a8a',320);
       setHp(aBar,aFrac);
+      if(env&&env.pose){env.pose(vEl,'atk',300);env.pose(el,'hurt',300);}
       anim(el,[TC(0,0,S1),TC(d.x*cell*0.14,d.y*cell*0.14,'scale(1.1) rotate(-8deg)'),TC(0,0,S1)],200);
       await anim(vEl,[T(V.x-d.x*cell*0.24,V.y-d.y*cell*0.24-(vp===2?cell*0.12:0),CTR[vp]),T(V.x,V.y)],130);
     }
@@ -1205,23 +1212,30 @@ async function stageFight(el,vEl,f,t,capSq,ap,vp,aCol,vCol){
   var band=document.createElement('div');band.className='band';
   band.style.cssText='top:'+bandTop+'px;height:'+H+'px;background:linear-gradient(#1c1030 0,#3a2250 55%,#5a3a62 62%,#6b4a2a 62%,#4a301a 100%);border-top:3px solid #c9a24a;border-bottom:3px solid #c9a24a';
   st.appendChild(band);
-  var mk=function(p,col,x,flip){var e=document.createElement('div');e.className='piece';e.style.width=e.style.height=SC+'px';e.innerHTML=pieceSVG(p,col);
-    if(flip&&p===2){e.firstChild.style.transform='scaleX(-1)';}
+  var setF=function(e,frame){
+    e.innerHTML=pieceSVG(+e.dataset.p,e.dataset.c,frame==='idle'?(e._alt?'idle2':undefined):frame);
+    if(e.dataset.flip==='1'&&e.dataset.p==='2')e.firstChild.style.transform='scaleX(-1)';
+  };
+  // a pose (strike, hurt) shows for a moment, then the piece goes back to breathing
+  var pose=function(e,frame,ms){e._lock=true;setF(e,frame);clearTimeout(e._pt);e._pt=setTimeout(function(){e._lock=false;setF(e,'idle');},ms);};
+  var mk=function(p,col,x,flip){var e=document.createElement('div');e.className='piece';e.style.width=e.style.height=SC+'px';
+    e.dataset.p=p;e.dataset.c=col;e.dataset.flip=flip?'1':'0';setF(e,'idle');
     e.style.transform='translate('+x+'px,'+y0+'px)';st.appendChild(e);return e;};
   var ax=Math.round(bs*0.06),vx=Math.round(bs*0.6);
   var a=mk(ap,aCol,ax,true),v=mk(vp,vCol,vx,false);
   boxEl.appendChild(st);
   el.style.opacity=0;vEl.style.opacity=0;
+  var idleT=setInterval(function(){[a,v].forEach(function(e){if(e._lock)return;e._alt=!e._alt;setF(e,'idle');});},330);
   var sC=CELL,sF=fxEl;
   try{
     await st.animate([{opacity:0},{opacity:1}],{duration:200,fill:'forwards'}).finished;
     CELL=SC;fxEl=st;
-    await battle(a,v,0,0,0,ap,vp,{A:{x:ax,y:y0},V:{x:vx,y:y0},Fin:{x:ax,y:y0}});
+    await battle(a,v,0,0,0,ap,vp,{A:{x:ax,y:y0},V:{x:vx,y:y0},Fin:{x:ax,y:y0},pose:pose});
     CELL=sC;fxEl=sF;
     await wait(120);
     await st.animate([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'}).finished;
   }catch(e){}
-  CELL=sC;fxEl=sF;
+  CELL=sC;fxEl=sF;clearInterval(idleT);clearTimeout(a._pt);clearTimeout(v._pt);
   st.remove();vEl.remove();el.style.opacity='';
   await slide(el,f,t,ap);
 }

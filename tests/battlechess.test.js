@@ -396,6 +396,6 @@ test('pixel animation frames: strike poses and breathing frames are well-formed 
   const m = read().match(/var PX_FRAMES=(\{.*?\});\s/s);
   assert.ok(m, 'PX_FRAMES present');
   const fr = JSON.parse(m[1]);
-  for (const t of ['1', '2']) { assert.strictEqual(fr.atk[t].length, 16); fr.atk[t].forEach(r => assert.match(r, /^[.omldasge]{16}$/)); }
+  for (const t of ['1', '2', '3', '4', '5', '6']) { assert.strictEqual(fr.atk[t].length, 16); fr.atk[t].forEach(r => assert.match(r, /^[.omldasge]{16}$/)); }
   for (let t = 1; t <= 6; t++) { assert.strictEqual(fr.idle2[t].length, 16); fr.idle2[t].forEach(r => assert.match(r, /^[.omldasge]{16}$/)); }
 });

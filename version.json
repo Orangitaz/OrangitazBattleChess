@@ -1,5 +1,5 @@
 {
-  "version": "1.9.0",
-  "notes": "Animated pixel pieces: breathing idle, pawn and knight strike poses, red flash when hit",
+  "version": "1.10.0",
+  "notes": "Strike poses for every piece, and pieces now walk to their squares",
   "url": "https://github.com/Orangitaz/OrangitazBattleChess/releases/latest"
 }

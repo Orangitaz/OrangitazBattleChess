@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
-  "notes": "Daily mate puzzle with a streak, and a game review screen that steps through the game with the engine's score",
+  "version": "1.9.0",
+  "notes": "Animated pixel pieces: breathing idle, pawn and knight strike poses, red flash when hit",
   "url": "https://github.com/Orangitaz/OrangitazBattleChess/releases/latest"
 }

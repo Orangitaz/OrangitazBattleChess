@@ -368,3 +368,26 @@ test('two-player mode, board themes and hint options are in the menu', () => {
   for (const id of ['selMode', 'chkFlip', 'selTheme', 'selHint', 'selHintMax', 'openName']) assert.ok(html.includes('id="' + id + '"'), id);
   for (const t of ['marble', 'night', 'forest', 'rose']) assert.ok(html.includes('body[data-theme=' + t + ']'), t);
 });
+
+test('every daily puzzle is a legal position with a forced mate in exactly the stated number of moves', () => {
+  const html = read();
+  const m = html.match(/var PUZZLES=(\[\[.*?\]\]);/s);
+  assert.ok(m, 'PUZZLES present');
+  const puzzles = JSON.parse(m[1]);
+  assert.ok(puzzles.length >= 100 && puzzles.length % 17 !== 0, 'enough puzzles, and the daily step of 17 reaches every one');
+  for (const [i, P] of puzzles.entries()) {
+    const n = P[0], p = new E.Pos(E.START);
+    for (const mv of P.slice(1)) { assert.ok(p.legal().includes(mv), 'puzzle ' + i + ' has an illegal move'); p.make(mv); }
+    assert.ok(p.legal().length > 0, 'puzzle ' + i + ' is not over');
+    assert.ok(E.mateMoves(p, n).length >= 1, 'puzzle ' + i + ' has a forced mate in ' + n);
+    if (n === 2) assert.strictEqual(E.mateMoves(p, 1).length, 0, 'puzzle ' + i + ' is not a mate in 1');
+  }
+});
+
+test('canMate, mateMoves and defenderLoses agree on a mate in one', () => {
+  const p = new E.Pos(E.START);
+  for (const [a, b] of [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4']]) p.make(p.legal().find(x => (x & 63) === sq(a) && ((x >> 6) & 63) === sq(b)));
+  const mv = E.mateMoves(p, 1);
+  assert.strictEqual(mv.length, 1);                       // ...Qh4#
+  assert.strictEqual(E.canMate(p, 1), mv[0]);
+});

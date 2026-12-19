@@ -27,6 +27,8 @@ Tap a piece, then tap where it should go. Dots show legal moves, a red ring show
 - **Opening names**: the move list shows the name of the opening as you play it (about 70 openings and variations, from the Ruy Lopez to the London System)
 - **Board themes**: Wood, Marble, Night, Forest and Rose
 - **Hint options**: Full (the move and why) or Gentle (only the piece to move and the idea behind it), and a limit of Unlimited, 5, 3 or 1 hints per game
+- **Daily puzzle**: Menu, Daily puzzle. A new mate in 1 or mate in 2 every day (120 puzzles, each checked by the engine), with a streak and best streak in the Menu and in Stats. A wrong move is taken back and after two misses the answer is shown. Puzzles never touch a game in progress; "Back to my game" returns to it
+- **Game review**: when a game ends tap Review (or Menu, Review game). Step through the whole game on a board with the engine's score for every move, with ?/?? marks for both sides, your average loss per move, and jumps to your biggest mistake, the opponent's biggest mistake and the turning point
 - **Classic pieces** (the earlier hand-drawn vector set, still available): every piece is a vector drawing (no font needed), shaded ivory for White and dark wood for Black, so they look the same on every phone and stay sharp at any size, including the captured-piece trays and the promotion picker
 - Undo, move list, captured-pieces display, last-move and check highlighting
 - **Save and resume**: the game is saved after every move, so if the app is closed or Android stops it, it picks up where you left off

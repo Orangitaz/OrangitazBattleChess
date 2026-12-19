@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
-  "notes": "Two players on one phone, five board themes, gentle and limited hints, opening names",
+  "version": "1.8.0",
+  "notes": "Daily mate puzzle with a streak, and a game review screen that steps through the game with the engine's score",
   "url": "https://github.com/Orangitaz/OrangitazBattleChess/releases/latest"
 }

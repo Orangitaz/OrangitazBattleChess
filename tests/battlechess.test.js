@@ -377,6 +377,15 @@ test('every daily puzzle is a legal position with a forced mate in exactly the s
   assert.ok(puzzles.length >= 100 && puzzles.length % 17 !== 0, 'enough puzzles, and the daily step of 17 reaches every one');
   for (const [i, P] of puzzles.entries()) {
     const n = P[0], p = new E.Pos(E.START);
+    if (n === 0) {   // win-material puzzle: [0, how many solutions, ...solutions, ...moves]
+      const k = P[1], sols = P.slice(2, 2 + k);
+      for (const mv of P.slice(2 + k)) { assert.ok(p.legal().includes(mv), 'puzzle ' + i + ' has an illegal move'); p.make(mv); }
+      const legal = p.legal();
+      assert.ok(k >= 1 && k <= 2 && sols.every(x => legal.includes(x)), 'puzzle ' + i + ' solutions are legal moves');
+      E.clearTT(); p.make(sols[0]); const r = E.analyze(p, 5, 200); p.unmake();
+      assert.ok(-r.score >= 300, 'puzzle ' + i + ' solution wins material (' + (-r.score) + ')');
+      continue;
+    }
     for (const mv of P.slice(1)) { assert.ok(p.legal().includes(mv), 'puzzle ' + i + ' has an illegal move'); p.make(mv); }
     assert.ok(p.legal().length > 0, 'puzzle ' + i + ' is not over');
     assert.ok(E.mateMoves(p, n).length >= 1, 'puzzle ' + i + ' has a forced mate in ' + n);
@@ -405,4 +414,24 @@ test('every piece has its own idle trick drawn inside the sprite', () => {
   assert.ok(m, 'PX_SPARK present');
   const sp = eval('(' + m[1] + ')');
   for (let t = 1; t <= 6; t++) { assert.ok(sp[t] && sp[t].length, 'trick for ' + t); sp[t].forEach(o => { assert.ok(o[0] >= 0 && o[0] < 16 && o[1] >= 0 && o[1] < 16); }); }
+});
+
+test('sanOn writes standard algebraic notation: captures, castling, disambiguation, promotion, check and mate', () => {
+  const play = (list, from) => {
+    const p = from || new E.Pos(E.START), out = [];
+    for (const [a, b, pr] of list) {
+      const mv = p.legal().find(x => (x & 63) === sq(a) && ((x >> 6) & 63) === sq(b) && (!pr || ((x >> 12) & 7) === pr));
+      assert.ok(mv !== undefined, 'legal ' + a + b);
+      out.push(E.sanOn(p, mv)); p.make(mv);
+    }
+    return out;
+  };
+  assert.deepStrictEqual(play([['e2','e4'],['d7','d5'],['e4','d5'],['g8','f6'],['g1','f3'],['f6','d5'],['f1','e2'],['b8','c6'],['e1','g1']]),
+    ['e4', 'd5', 'exd5', 'Nf6', 'Nf3', 'Nxd5', 'Be2', 'Nc6', 'O-O']);
+  assert.deepStrictEqual(play([['f2','f3'],['e7','e5'],['g2','g4'],['d8','h4']]).slice(-1), ['Qh4#']);
+  // two knights can reach d2: they must be told apart
+  assert.deepStrictEqual(play([['b1','c3'],['a7','a6'],['g1','f3'],['a6','a5'],['d2','d3'],['a5','a4'],['c1','d2'],['a4','a3'],['f3','d4']]).slice(-1), ['Nd4']);
+  const p = new E.Pos(E.START);
+  const s2 = play([['b1','c3'],['a7','a6'],['g1','f3'],['a6','a5'],['e2','e3'],['a5','a4'],['d1','e2'],['a4','a3'],['f3','d4'],['a3','b2']], p);
+  assert.strictEqual(s2[s2.length - 1], 'axb2');
 });

@@ -1,5 +1,5 @@
 {
-  "version": "1.10.0",
-  "notes": "Strike poses for every piece, and pieces now walk to their squares",
+  "version": "1.11.0",
+  "notes": "Pieces shut their eyes when hit and turn grey when defeated, and each piece has an idle trick",
   "url": "https://github.com/Orangitaz/OrangitazBattleChess/releases/latest"
 }

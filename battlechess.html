@@ -746,12 +746,17 @@ var PX_PAL={
 };
 var PX_FRAMES={"atk":{"1":["................",".......aa.......",".....ooaaoo.....","....ommlmmmo....","....ommmmmdo....","....osessseo....",".....ossso......",".ooooommmmmoooo.","ogggoommmmmsollo","ogaggommmmmoooo.","ogaaggommmdo....",".ogggoommmdo....","..oooodmmdoo....","...oodmmmmdoo...","..odddddddddddo.","..oooooooooooo.."],"2":[".......oo.o.....","......olmoddo...",".....olmmoddmo..","....ollmmmoddmo.","...olmmmmmmoddo.","..osemmmmmmmodo.",".osssmmmmmmmmdo.",".osossmmmmmmmdo.",".oooommmmmmmmdo.",".oossmmmmmmmmdo.","..ooommmmmmmddo.","....ommmmmmmmdo.","...ommmmmmmmmdo.","..odddddddddddo.","..oooooooooooooo","................"],"3":[".......gg.......","......oggo......",".......oo.......","......olmo......","...a.olmmmo.a...","..alaomgmmoala..","..omoommgmoomo..","..omoosessoomo..","..omm.osso.mmo..","....ommmmmmo....","...ommlmmmmdo...","...ommlmammdo...","...ommmmaaado...","...odmmmmmmddo..","..oddddddddddo..","..oooooooooooo.."],"4":["................","..ooo.ooo.ooo...","..olo.olo.omo...","..ommmmmmmmmdo..","...oooooooooo...","....olemmedo....","....olmmmmdo....","....olmmooodoooo","....olmmommdosso","....olmmommdoooo","....olmmmmmdo...","...ommmmmmmmdo..","..ommmmmmmmmdo..","..oddddddddddo..","..oooooooooooo..","................"],"5":["..g...g.g...g...",".ogo.ogogo.ogo..",".ogoogogogoogo..","..ogoggoggogo...","..ogggggggggo...","...oossssoo.....","...osesseso.....","....osssso......","...ommmmmmo....l","..ommlmmmmdo..la","..ommlmmmmdo..al",".ommmmaammmdosgg",".ommmmaammmdo...",".odmmmmmmmmddo..",".oddddddddddo...",".ooooooooooo...."],"6":["......gg.....o..",".....gggg...olo.","......gg....olo.",".....oggo...olo.","....ogggggo.olo.",".....oggggo.olo.","....oossssooolo.","....osessesogggg","....ossssso.sg..","..oaommmmmmoao..",".oaammlmmmmdaao.",".oaammlmmmmdaao.",".oaammmaammmdao.",".oaaodmmmmmdoao.",".oddddddddddddo.",".oooooooooooooo."]},"idle2":{"1":["................","................",".......aa.......",".....ooaaoo.....","....ommlmmmo....","....ommmmmmdo...","....osessseo....",".....ossso......","...ooommmmooo...","..ommoggggommo..","..omoggaaggomdo.","..omogaaaagomdo.","....oodggdoo....","...oodmmmmdoo...","..odddddddddddo.","..ooooooooooooo."],"2":["................","................",".......oo.o.....","......olmoddo...",".....olmmoddmo..","....ollmmmoddmo.","...olmmmmmmoddo.","..osemmmmmmmodo.",".osssmmmmmmmmdo.",".ossssmmmmmmmdo.",".oossmmmmmmmmdo.","..ooommmmmmmddo.","...ommmmmmmmmdo.","..odddddddddddo.","..oooooooooooooo","................"],"3":["................",".......gg.......","......oggo......",".......oo.......","......olmo......",".....olmmmo.....",".....omgmmo.....",".....ommgmo.....",".....osesso.....","......osso......","....ommmmmmo....","...ommlmmmmdo...","...ommmmaaado...","...odmmmmmmddo..","..oddddddddddo..","..oooooooooooo.."],"4":["................","................","..ooo.ooo.ooo...","..olo.olo.omo...","..ommmmmmmmmdo..","...oooooooooo...","....olmmmmdo....","....olmmmmdo....","....olmmooodo...","....olmmommdo...","....olmmommdo...","....olmmmmmdo...","..ommmmmmmmmdo..","..oddddddddddo..","..oooooooooooo..","................"],"5":["................","..g...g.g...g...",".ogo.ogogo.ogo..",".ogoogogogoogo..","..ogoggoggogo...","..ogggggggggo...","...oossssoo.....","...osesseso.....","....osssso......","...ommmmmmo.....","..ommlmmmmdo....","..ommlmmmmdo....",".ommmmaammmdo...",".odmmmmmmmmddo..",".oddddddddddo...",".ooooooooooo...."],"6":["................","......gg........",".....gggg.......","......gg........",".....oggo.......","....ogggggo.....",".....oggggo.....","....oossssoo....","....osesseso....","....ossssso.....","..oaommmmmmoao..",".oaammlmmmmdaao.",".oaammmaammmdao.",".oaaodmmmmmdoao.",".oddddddddddddo.",".oooooooooooooo."]}};   // extra poses: atk (a strike pose for every piece), idle2 (a breathing and stepping frame for every piece); 'hurt' is the same drawing tinted red
 PX_PAL.hurt={o:'#280a0a',m:'#ff9682',l:'#ffd7cd',d:'#be463c',a:'#ffffff',s:'#ffc8be',g:'#ffe6c8',e:'#ffffff'};
+PX_PAL.dead={o:'#1a1a1a',m:'#9a9aa0',l:'#d8d8dc',d:'#5e5e66',a:'#787880',s:'#bdbdc2',g:'#a8a8ae',e:'#1a1a1a'};
+// a little life for each piece while it waits: [row, column, colour] changes drawn over the standing figure
+var PX_SPARK={1:[[1,7,'.'],[1,9,'a']],2:[[6,4,'o']],3:[[0,7,'l'],[0,8,'l']],4:[[0,7,'o'],[0,8,'a'],[0,9,'a']],5:[[0,2,'l'],[0,6,'l'],[0,8,'l'],[0,12,'l']],6:[[4,6,'l'],[4,7,'l'],[3,6,'l']]};
 var PX_CACHE={};
 function pxSVG(type,color,frame){
   var key=type+color+(frame||'');if(PX_CACHE[key])return PX_CACHE[key];
-  var pal=frame==='hurt'?PX_PAL.hurt:PX_PAL[color],rows=PX_ART[type-1];
+  var pal=(frame==='hurt'||frame==='hit')?PX_PAL.hurt:(frame==='dead'?PX_PAL.dead:PX_PAL[color]),rows=PX_ART[type-1];
   if(frame==='atk'&&PX_FRAMES.atk[type])rows=PX_FRAMES.atk[type];
   else if(frame==='idle2')rows=PX_FRAMES.idle2[type];
+  else if(frame==='spark'){var g=rows.map(function(r){return r.split('');});PX_SPARK[type].forEach(function(o){g[o[0]][o[1]]=o[2];});rows=g.map(function(r){return r.join('');});}
+  else if(frame==='hit'||frame==='dead')rows=rows.map(function(r){return r.replace(/e/g,'o');});   // eyes shut
   var h='<svg class="pc px" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">';
   for(var y=0;y<16;y++){
     var x=0,r=rows[y];
@@ -1013,7 +1018,7 @@ async function battle(el,vEl,f,t,capSq,ap,vp,env){
     sfx(lvl>1?'big':'hit',ap);sparks(vc,lvl>1?22:10);
     ring(vc,cell*(lvl>1?1.3:0.8),lvl>1?'#ffb347':'#fff3c4');slash(vc,ang+(Math.random()<.5?55:-55),cell*(lvl>1?1.5:1),'#fff');
     setHp(vBar,vTarget);
-    if(env&&env.pose){env.pose(vEl,'hurt',lvl>1?1200:280);env.pose(el,'atk',320);}
+    if(env&&env.pose){env.pose(vEl,vTarget===0?'dead':'hit',vTarget===0?1600:280);env.pose(el,'atk',320);}
     anim(vEl,[T(V.x,V.y),T(V.x+d.x*cell*0.12*lvl,V.y+d.y*cell*0.12*lvl,'rotate(7deg)'),T(V.x-d.x*cell*0.05,V.y-d.y*cell*0.05,'rotate(-5deg)'),T(V.x,V.y)],220);
     if(lvl>1)shake(lvl*4);
   };
@@ -1074,7 +1079,7 @@ async function battle(el,vEl,f,t,capSq,ap,vp,env){
       await anim(vEl,[T(V.x,V.y),T(V.x-d.x*cell*0.24,V.y-d.y*cell*0.24-(vp===2?cell*0.12:0),CTR[vp])],110,'ease-in');
       sfx('hit');sparks(ac,8,['#ff9a8a','#ffd54a','#ffffff']);ring(ac,cell*0.8,'#ff9a8a',320);
       setHp(aBar,aFrac);
-      if(env&&env.pose){env.pose(vEl,'atk',300);env.pose(el,'hurt',300);}
+      if(env&&env.pose){env.pose(vEl,'atk',300);env.pose(el,'hit',300);}
       anim(el,[TC(0,0,S1),TC(d.x*cell*0.14,d.y*cell*0.14,'scale(1.1) rotate(-8deg)'),TC(0,0,S1)],200);
       await anim(vEl,[T(V.x-d.x*cell*0.24,V.y-d.y*cell*0.24-(vp===2?cell*0.12:0),CTR[vp]),T(V.x,V.y)],130);
     }
@@ -1221,7 +1226,7 @@ async function stageFight(el,vEl,f,t,capSq,ap,vp,aCol,vCol){
   band.style.cssText='top:'+bandTop+'px;height:'+H+'px;background:linear-gradient(#1c1030 0,#3a2250 55%,#5a3a62 62%,#6b4a2a 62%,#4a301a 100%);border-top:3px solid #c9a24a;border-bottom:3px solid #c9a24a';
   st.appendChild(band);
   var setF=function(e,frame){
-    e.innerHTML=pieceSVG(+e.dataset.p,e.dataset.c,frame==='idle'?(e._alt?'idle2':undefined):frame);
+    e.innerHTML=pieceSVG(+e.dataset.p,e.dataset.c,frame==='idle'?[undefined,'idle2','spark','idle2'][(e._i||0)%4]:frame);
     if(e.dataset.flip==='1'&&e.dataset.p==='2')e.firstChild.style.transform='scaleX(-1)';
   };
   // a pose (strike, hurt) shows for a moment, then the piece goes back to breathing
@@ -1233,7 +1238,7 @@ async function stageFight(el,vEl,f,t,capSq,ap,vp,aCol,vCol){
   var a=mk(ap,aCol,ax,true),v=mk(vp,vCol,vx,false);
   boxEl.appendChild(st);
   el.style.opacity=0;vEl.style.opacity=0;
-  var idleT=setInterval(function(){[a,v].forEach(function(e){if(e._lock)return;e._alt=!e._alt;setF(e,'idle');});},330);
+  var idleT=setInterval(function(){[a,v].forEach(function(e){if(e._lock)return;e._i=(e._i||0)+1;setF(e,'idle');});},330);
   var sC=CELL,sF=fxEl;
   try{
     await st.animate([{opacity:0},{opacity:1}],{duration:200,fill:'forwards'}).finished;
@@ -1273,6 +1278,14 @@ function mkPiece(p,sq){
   var el=document.createElement('div');el.className='piece '+(p>0?'w':'b');
   el.innerHTML=pieceSVG(Math.abs(p),p>0?'w':'b');el.dataset.t=Math.abs(p);place(el,sq);piecesEl.appendChild(el);return el;
 }
+// now and then a piece on the board does its little trick (a sparkle, a blink, a flag)
+setInterval(function(){
+  if(document.hidden||S.style==='classic'||!S.anim||busy||fighting||!pieceEls||reviewOn)return;
+  var live=pieceEls.filter(function(e){return e&&e.parentNode;});if(!live.length)return;
+  var e=live[Math.floor(Math.random()*live.length)],t=+e.dataset.t,c=e.classList.contains('w')?'w':'b';
+  e.innerHTML=pieceSVG(t,c,'spark');
+  setTimeout(function(){if(e.parentNode&&!busy)e.innerHTML=pieceSVG(t,c);},380);
+},1500);
 function buildPieces(){
   piecesEl.innerHTML='';pieceEls=new Array(64).fill(null);
   for(var s=0;s<64;s++)if(pos.b[s]!==0)pieceEls[s]=mkPiece(pos.b[s],s);

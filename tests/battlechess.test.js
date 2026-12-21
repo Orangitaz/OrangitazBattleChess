@@ -399,3 +399,10 @@ test('pixel animation frames: strike poses and breathing frames are well-formed 
   for (const t of ['1', '2', '3', '4', '5', '6']) { assert.strictEqual(fr.atk[t].length, 16); fr.atk[t].forEach(r => assert.match(r, /^[.omldasge]{16}$/)); }
   for (let t = 1; t <= 6; t++) { assert.strictEqual(fr.idle2[t].length, 16); fr.idle2[t].forEach(r => assert.match(r, /^[.omldasge]{16}$/)); }
 });
+
+test('every piece has its own idle trick drawn inside the sprite', () => {
+  const m = read().match(/var PX_SPARK=(\{.*?\});/s);
+  assert.ok(m, 'PX_SPARK present');
+  const sp = eval('(' + m[1] + ')');
+  for (let t = 1; t <= 6; t++) { assert.ok(sp[t] && sp[t].length, 'trick for ' + t); sp[t].forEach(o => { assert.ok(o[0] >= 0 && o[0] < 16 && o[1] >= 0 && o[1] < 16); }); }
+});
